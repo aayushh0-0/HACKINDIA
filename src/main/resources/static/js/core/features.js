@@ -24,7 +24,8 @@
     skillgraph: 1,
     roadmap: 1,
     opportunities: 1,
-    resumeAnalyzer: 2, // moved to Round 2 to keep Round 1 focused. resume upload → skill extraction / ATS panel on Profile
+    resumeAnalyzer: 1, // resume upload → skills extracted → profile built (no manual skill entry)
+    atsScore: 2, // ATS compatibility score of the resume
 
     // Round 2: mentorship + verified records + faculty insight
     meetings: 2,

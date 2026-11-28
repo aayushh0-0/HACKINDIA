@@ -106,4 +106,4 @@ then run the app again: Flyway rebuilds everything.
 | AI Tutor (new) | `GET tutor/health`, `POST tutor/chat` |
 
 Students only see their own records and parents only their child's; faculty and recruiters see all.
-# HACKINDIA
+# HackIndia

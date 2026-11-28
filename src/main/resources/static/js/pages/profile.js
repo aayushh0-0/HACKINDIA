@@ -76,6 +76,9 @@
     const showStatus = session.role !== "recruiter";
     const statusMeta = DB.STATUS_META[student.status];
     const fitIndex = DB.computeGoalFitIndex(student);
+    const profileBuilt = !!student.resumeUploaded; // skills & achievements appear once a resume is uploaded
+    const resumeOn = !window.Features || Features.on("resumeAnalyzer");
+    const atsOn = !window.Features || Features.on("atsScore");
 
     // Demo/legacy achievements without status are treated as already verified
     const achievementsSorted = (student.achievements || [])
@@ -128,12 +131,12 @@
         </div>
 
         <div>
-          ${editable ? `
+          ${editable && resumeOn && !profileBuilt ? `
           <div class="card card-pad" style="margin-bottom:18px;" id="resume-analyzer-card">
             <div class="section-heading">
-              <h3><i data-lucide="file-scan" class="icon"></i> Resume skill analyser</h3>
+              <h3><i data-lucide="file-scan" class="icon"></i> Build your profile from your resume</h3>
             </div>
-            <p class="small muted" style="margin:0 0 14px;">Upload a PDF/TXT <strong>or</strong> paste text — either is enough. Extracted skills are added to your skill index.</p>
+            <p class="small muted" style="margin:0 0 14px;">Upload once: your skills are extracted from your resume (they can't be typed in by hand). After that, your profile keeps growing from your achievements. Upload a PDF/TXT <strong>or</strong> paste the resume text.</p>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px;">
               <div>
                 <label class="small" style="font-weight:600;display:block;margin-bottom:6px;">Upload resume</label>
@@ -149,30 +152,41 @@
               </div>
             </div>
             <button type="button" class="btn btn-primary" id="analyze-resume-btn" style="width:100%;justify-content:center;">
-              <i data-lucide="sparkles" class="icon" style="width:15px;height:15px;"></i> Analyse &amp; update skill index
+              <i data-lucide="sparkles" class="icon" style="width:15px;height:15px;"></i> Extract skills &amp; build profile
             </button>
             <div id="ats-result-mount" style="margin-top:16px;"></div>
-          </div>` : `
+          </div>` : atsOn && profileBuilt ? `
           <div class="card card-pad" style="margin-bottom:18px;" id="ats-readonly-card">
             <div class="section-heading"><h3><i data-lucide="gauge" class="icon"></i> ATS compatibility</h3></div>
             <div id="ats-result-mount"></div>
-          </div>`}
+          </div>` : ""}
 
+          ${!profileBuilt ? `
+          <div class="card card-pad" style="margin-bottom:18px;background:var(--warning-soft,#fff7ed);border-color:transparent;">
+            <div class="flex items-center gap-12">
+              <i data-lucide="file-warning" class="icon" style="color:var(--warning,#b7791f);width:22px;height:22px;"></i>
+              <div>
+                <strong style="font-size:13.5px;">Profile not built yet</strong>
+                <p class="small" style="margin:2px 0 0;">${editable
+                  ? "Upload your resume above to build your skill profile. Until then only your personal and education details are shown, and you are marked at risk."
+                  : `${student.name} hasn't uploaded a resume yet, so only personal and education details are available.`}</p>
+              </div>
+            </div>
+          </div>` : `
           <div class="card card-pad" style="margin-bottom:18px;">
             <div class="section-heading">
-              <h3><i data-lucide="sliders-horizontal" class="icon"></i> Skillset & Proficiency</h3>
-              ${editable ? `<button class="btn btn-ghost btn-sm" id="add-skill-btn"><i data-lucide="plus" class="icon" style="width:13px;height:13px;"></i> Add skill</button>` : ""}
+              <h3><i data-lucide="sliders-horizontal" class="icon"></i> Skills &amp; Proficiency</h3>
+              <span class="small faint">From resume</span>
             </div>
-            <div id="add-skill-form-mount"></div>
-            <div id="skills-list">${renderSkillsList(student, editable)}</div>
+            <p class="small muted" style="margin:0 0 10px;">Proficiency is calculated from evidence: listed on resume 30 · used in a project or job +20 · action words (built, developed…) +10 · repeated mentions up to +15 · achievement proof (certificate or profile link) naming the skill +20 · internship or job +5. New achievements add the skills they mention.</p>
+            <div id="skills-list">${renderSkillsList(student)}</div>
           </div>
-
           <div class="card card-pad">
             <div class="section-heading">
-              <h3><i data-lucide="award" class="icon"></i> Verified achievements</h3>
-              ${editable ? `<button class="btn btn-ghost btn-sm" id="add-achv-btn"><i data-lucide="plus" class="icon" style="width:13px;height:13px;"></i> Submit</button>` : ""}
+              <h3><i data-lucide="award" class="icon"></i> Achievements</h3>
+              ${editable ? `<button class="btn btn-ghost btn-sm" id="add-achv-btn"><i data-lucide="plus" class="icon" style="width:13px;height:13px;"></i> Add</button>` : ""}
             </div>
-            <p class="small muted" style="margin:0 0 12px;">New achievements are sent to your faculty mentor for verification before they appear on your public profile.</p>
+            <p class="small muted" style="margin:0 0 12px;">Add an achievement with its certificate or a profile link (e.g. HackerRank, LeetCode). Skills it mentions are added to your profile and resume automatically. Click an achievement to see its proof.</p>
             <div id="add-achv-form-mount"></div>
             <div id="achv-list">
               ${
@@ -203,16 +217,12 @@
                 })()
               }
             </div>
-          </div>
+          </div>`}
         </div>
       </div>
     `;
 
     if (window.lucide) lucide.createIcons();
-    if (window.Features && !Features.on("resumeAnalyzer")) {
-      const card = document.getElementById("resume-analyzer-card");
-      if (card) card.remove();
-    }
     wireEvents(student, editable);
     renderAtsPanel(student.id);
   }
@@ -251,9 +261,9 @@
       </div>`;
   }
 
-  function renderSkillsList(student, editable) {
+  function renderSkillsList(student) {
     if (!student.skills.length) {
-      return `<div class="empty-state"><i data-lucide="inbox" class="icon"></i><p class="small">No skills added yet.</p></div>`;
+      return `<div class="empty-state"><i data-lucide="inbox" class="icon"></i><p class="small">No skills found in the resume yet.</p></div>`;
     }
     return student.skills
       .slice()
@@ -264,7 +274,6 @@
           <div class="skill-name">${sk.name}</div>
           <div class="pbar-track"><div class="pbar-fill ${DB.bandLabel(sk.proficiency)}" style="width:${sk.proficiency}%;"></div></div>
           <div class="skill-pct">${sk.proficiency}%</div>
-          ${editable ? `<button class="btn btn-ghost btn-sm remove-skill-btn" data-skill="${sk.name}" style="padding:4px 6px;"><i data-lucide="x" class="icon" style="width:13px;height:13px;"></i></button>` : ""}
         </div>`
       )
       .join("");
@@ -286,30 +295,43 @@
           <button type="button" class="btn btn-sm btn-ghost achv-verify-btn" data-id="${a.id}" data-action="REJECTED">Reject</button>
         </div>`
       : "";
+    const safeLink = /^https?:\/\//i.test(a.evidenceUrl || "") ? a.evidenceUrl.replace(/"/g, "%22") : "";
+    const certTag =
+      (a.hasCertificate
+        ? `<span class="tag" style="background:#e0e7ff;color:#3730a3;padding:1px 7px;"><i data-lucide="paperclip" class="icon" style="width:11px;height:11px;"></i> Certificate</span> `
+        : "") +
+      (safeLink
+        ? `<span class="tag" style="background:#ecfeff;color:#155e75;padding:1px 7px;"><i data-lucide="link" class="icon" style="width:11px;height:11px;"></i> Profile link</span>`
+        : "");
+    const details = `
+          <div class="achv-details" hidden style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--surface-muted,#f4f5f7);">
+            ${a.hasCertificate
+              ? `<button type="button" class="btn btn-primary btn-sm achv-view-cert-btn" data-id="${a.id}"><i data-lucide="file-badge" class="icon" style="width:13px;height:13px;"></i> View certificate</button>
+                 <span class="small faint" style="margin-left:8px;">${a.certificateName}</span>`
+              : safeLink ? "" : `<span class="small muted">No certificate uploaded for this achievement.</span>`}
+            ${safeLink
+              ? `<a class="btn btn-secondary btn-sm" href="${safeLink}" target="_blank" rel="noopener noreferrer" style="margin-left:6px;"><i data-lucide="external-link" class="icon" style="width:13px;height:13px;"></i> Open profile link</a>`
+              : ""}
+            ${editable
+              ? `<label class="btn btn-ghost btn-sm" style="margin-left:6px;cursor:pointer;"><i data-lucide="upload" class="icon" style="width:13px;height:13px;"></i> ${a.hasCertificate ? "Replace" : "Upload"} certificate
+                   <input type="file" class="achv-cert-input" data-id="${a.id}" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*" style="display:none;" />
+                 </label>`
+              : ""}
+          </div>`;
     return `
-      <div class="achv-item" data-id="${a.id}">
+      <div class="achv-item achv-clickable" data-id="${a.id}" style="cursor:pointer;" title="Click to see the proof">
         <div class="achv-icon"><i data-lucide="${achievementIcon(a.type)}" class="icon"></i></div>
         <div style="flex:1;">
           <div class="achv-title">${a.title}${a.detail ? ` <span class="muted" style="font-weight:500;">— ${a.detail}</span>` : ""}</div>
-          <div class="achv-meta">${a.org} · ${fmtDate(a.date)} · <span class="tag" style="padding:1px 7px;">${a.type}</span> ${statusTag}</div>
+          <div class="achv-meta">${a.org} · ${fmtDate(a.date)} · <span class="tag" style="padding:1px 7px;">${a.type}</span> ${statusTag} ${certTag}</div>
           ${a.reviewRemarks ? `<div class="small muted" style="margin-top:4px;">Faculty: ${a.reviewRemarks}</div>` : ""}
           ${facultyBtns}
+          ${details}
         </div>
         ${editable ? `<button type="button" class="btn btn-ghost btn-sm achv-del-btn" data-id="${a.id}" title="Remove"><i data-lucide="trash-2" class="icon" style="width:14px;height:14px;"></i></button>` : ""}
       </div>`;
   }
 
-
-  function addSkillFormHtml() {
-    return `
-      <div class="card-pad" style="background:var(--surface-muted); border-radius:var(--radius-sm); margin-bottom:12px;">
-        <div class="field-row">
-          <div class="field"><label>Skill name</label><input type="text" id="new-skill-name" placeholder="e.g. Power BI" /></div>
-          <div class="field"><label>Proficiency (%)</label><input type="number" id="new-skill-pct" min="0" max="100" value="50" /></div>
-        </div>
-        <div class="flex gap-8"><button class="btn btn-primary btn-sm" id="save-skill-btn">Add</button><button class="btn btn-secondary btn-sm" id="cancel-skill-btn">Cancel</button></div>
-      </div>`;
-  }
 
   function addAchvFormHtml() {
     return `
@@ -324,12 +346,17 @@
               <option value="marks">Marks / Score</option>
             </select>
           </div>
-          <div class="field"><label>Date</label><input type="date" id="new-achv-date" value="2026-08-17" /></div>
+          <div class="field"><label>Date</label><input type="date" id="new-achv-date" value="${new Date().toISOString().slice(0, 10)}" /></div>
         </div>
-        <div class="field"><label>Title</label><input type="text" id="new-achv-title" placeholder="e.g. National Hackathon 2026" /></div>
+        <div class="field"><label>Title</label><input type="text" id="new-achv-title" placeholder="e.g. 5 stars in Problem Solving on HackerRank" /></div>
         <div class="field-row">
           <div class="field"><label>Organisation / Result</label><input type="text" id="new-achv-org" placeholder="e.g. Winner" /></div>
           <div class="field"><label>Detail (optional)</label><input type="text" id="new-achv-detail" placeholder="e.g. 92%" /></div>
+        </div>
+        <div class="small" style="font-weight:700;margin:4px 0 6px;">Proof: certificate <span class="muted" style="font-weight:500;">or</span> profile link (at least one)</div>
+        <div class="field-row">
+          <div class="field"><label>Certificate (PDF or image, max 5 MB)</label><input type="file" id="new-achv-cert" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*" /></div>
+          <div class="field"><label>Profile link (no certificate?)</label><input type="url" id="new-achv-link" placeholder="e.g. https://leetcode.com/u/yourname" /></div>
         </div>
         <div class="flex gap-8"><button class="btn btn-primary btn-sm" id="save-achv-btn">Add</button><button class="btn btn-secondary btn-sm" id="cancel-achv-btn">Cancel</button></div>
       </div>`;
@@ -342,8 +369,20 @@
     const analysis = DB.getResumeAnalysis(studentId);
     if (!analysis) {
       mount.innerHTML = `<div style="padding:14px;border-radius:12px;background:var(--surface-muted,#f4f5f7);border:1px dashed var(--border);text-align:center;">
-        <p class="small muted" style="margin:0;">No analysis yet — upload a resume or paste text, then click Analyse.</p>
+        <p class="small muted" style="margin:0;">No resume uploaded yet. Upload a resume or paste the text, then extract skills.</p>
       </div>`;
+      return;
+    }
+    if (window.Features && !Features.on("atsScore")) {
+      const found = analysis.extractedSkills || [];
+      mount.innerHTML = `
+        <div style="padding:12px;border-radius:12px;background:var(--accent-soft,#eef2ff);border:1px solid #e0e3fb;">
+          <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Skills found in your resume (${found.length})</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">${found
+            .map((s) => `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #c7d2fe;color:#4338ca;font-size:12px;font-weight:600;">${s}</span>`)
+            .join("")}</div>
+          ${analysis.fileName ? `<div class="small muted" style="margin-top:8px;">Source: ${analysis.fileName}</div>` : ""}
+        </div>`;
       return;
     }
     const score = analysis.atsScore || 0;
@@ -440,34 +479,27 @@
       }
 
       const extracted = SkillAnalyzer.extractSkillsFromText(text);
-      const ats = SkillAnalyzer.computeAtsScore(text, extracted);
+      if (!extracted.length) {
+        Nav.showToast("No skills found in this resume. Try a fuller resume with a skills section.", "error");
+        return;
+      }
+      const firstTime = !student.resumeUploaded;
+      // The server builds the profile from these skills (the student can't type skills in by hand).
+      await DB.applyResume(student.id, fileName || "pasted-text", extracted, text);
 
-      // Merge into student skills (new skills at 55 proficiency, existing keep max)
-      const skillMap = {};
-      (student.skills || []).forEach((s) => {
-        skillMap[s.name] = s.proficiency;
-      });
-      extracted.forEach((name) => {
-        if (skillMap[name] == null) skillMap[name] = 55;
-        else skillMap[name] = Math.max(skillMap[name], 55);
-      });
-      const merged = Object.keys(skillMap).map((name) => ({
-        name,
-        proficiency: skillMap[name],
-      }));
-
-      DB.updateStudent(student.id, { skills: merged });
-      DB.saveResumeAnalysis(student.id, {
-        atsScore: ats.score,
-        breakdown: ats.breakdown,
+      const analysis = {
         extractedSkills: extracted,
         fileName: fileName || (textArea && textArea.value ? "pasted-text" : null),
         textPreview: text.slice(0, 500),
-        warning: ats.warning || null,
-      });
+      };
+      if (!window.Features || Features.on("atsScore")) {
+        const ats = SkillAnalyzer.computeAtsScore(text, extracted);
+        Object.assign(analysis, { atsScore: ats.score, breakdown: ats.breakdown, warning: ats.warning || null });
+      }
+      DB.saveResumeAnalysis(student.id, analysis);
 
       Nav.showToast(
-        `Extracted ${extracted.length} skills · ATS score ${ats.score}%`,
+        firstTime ? `Profile built: ${extracted.length} skills extracted from your resume.` : `Resume analysed: ${extracted.length} skills found.`,
         "success"
       );
       renderAll();
@@ -478,7 +510,7 @@
       if (btn) {
         btn.disabled = false;
         btn.innerHTML =
-          '<i data-lucide="sparkles" class="icon" style="width:14px;height:14px;"></i> Analyse &amp; update skill index';
+          '<i data-lucide="sparkles" class="icon" style="width:14px;height:14px;"></i> Extract skills';
         if (window.lucide) lucide.createIcons();
       }
     }
@@ -499,7 +531,45 @@
       });
     }
 
+    // Click an achievement to show its certificate options.
+    document.querySelectorAll(".achv-clickable").forEach((row) => {
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("button, input, label")) return;
+        const panel = row.querySelector(".achv-details");
+        if (panel) panel.hidden = !panel.hidden;
+      });
+    });
+    document.querySelectorAll(".achv-view-cert-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const a = (student.achievements || []).find((x) => x.id === btn.dataset.id);
+        openCertificate(student, a);
+      });
+    });
+
     if (!editable) return;
+
+    document.querySelectorAll(".achv-cert-input").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        try {
+          await DB.attachCertificate(student.id, input.dataset.id, file);
+          Nav.showToast("Certificate uploaded.", "success");
+          renderAll();
+        } catch (err) {
+          Nav.showToast(err.message || "Could not upload the certificate.", "error");
+        }
+      });
+    });
+
+    document.querySelectorAll(".achv-del-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const achievements = student.achievements.filter((a) => a.id !== btn.dataset.id);
+        DB.updateStudent(student.id, { achievements });
+        renderAll();
+      });
+    });
 
     const editBasicBtn = document.getElementById("edit-basic-btn");
     if (editBasicBtn) {
@@ -535,73 +605,100 @@
       });
     }
 
-    const addSkillBtn = document.getElementById("add-skill-btn");
-    if (addSkillBtn) {
-      addSkillBtn.addEventListener("click", () => {
-        document.getElementById("add-skill-form-mount").innerHTML = addSkillFormHtml();
-        addSkillBtn.style.display = "none";
-        document.getElementById("save-skill-btn").addEventListener("click", () => {
-          const name = document.getElementById("new-skill-name").value.trim();
-          const pct = Math.max(0, Math.min(100, parseInt(document.getElementById("new-skill-pct").value, 10) || 0));
-          if (!name) {
-            Nav.showToast("Please enter a skill name.", "error");
-            return;
-          }
-          const skills = student.skills.filter((s) => s.name.toLowerCase() !== name.toLowerCase());
-          skills.push({ name, proficiency: pct });
-          DB.updateStudent(student.id, { skills });
-          Nav.showToast(`Added "${name}" to your skillset.`, "success");
-          renderAll();
-        });
-        document.getElementById("cancel-skill-btn").addEventListener("click", () => renderAll());
-      });
-    }
-
-    document.querySelectorAll(".remove-skill-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const skills = student.skills.filter((s) => s.name !== btn.dataset.skill);
-        DB.updateStudent(student.id, { skills });
-        renderAll();
-      });
-    });
-
     const addAchvBtn = document.getElementById("add-achv-btn");
     if (addAchvBtn) {
       addAchvBtn.addEventListener("click", () => {
         document.getElementById("add-achv-form-mount").innerHTML = addAchvFormHtml();
         addAchvBtn.style.display = "none";
-        document.getElementById("save-achv-btn").addEventListener("click", () => {
+        document.getElementById("save-achv-btn").addEventListener("click", async () => {
           const title = document.getElementById("new-achv-title").value.trim();
+          const certInput = document.getElementById("new-achv-cert");
+          const file = certInput && certInput.files && certInput.files[0];
+          const link = document.getElementById("new-achv-link").value.trim();
           if (!title) {
             Nav.showToast("Please enter a title.", "error");
             return;
           }
-          const achievement = {
-            id: `a-${Date.now()}`,
-            type: document.getElementById("new-achv-type").value,
-            title,
-            org: document.getElementById("new-achv-org").value.trim() || "—",
-            detail: document.getElementById("new-achv-detail").value.trim(),
-            date: document.getElementById("new-achv-date").value || new Date().toISOString().slice(0, 10),
-          };
-          achievement.status = "PENDING_REVIEW";
-          DB.updateStudent(student.id, { achievements: student.achievements.concat(achievement) });
-          Nav.showToast("Achievement submitted for faculty verification.", "success");
-          Nav.showToast("Achievement added — your resume will update automatically.", "success");
-          renderAll();
+          if (!file && !link) {
+            Nav.showToast("Add the certificate or a link to your profile as proof.", "error");
+            return;
+          }
+          if (link && !/^https?:\/\/\S+$/i.test(link)) {
+            Nav.showToast("Enter a valid link starting with http:// or https://", "error");
+            return;
+          }
+          const saveBtn = document.getElementById("save-achv-btn");
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Saving…";
+          const before = new Set((student.skills || []).map((sk) => sk.name));
+          try {
+            const updated = await DB.addAchievementWithProof(
+              student.id,
+              {
+                type: document.getElementById("new-achv-type").value,
+                title,
+                org: document.getElementById("new-achv-org").value.trim() || "—",
+                detail: document.getElementById("new-achv-detail").value.trim(),
+                date: document.getElementById("new-achv-date").value || new Date().toISOString().slice(0, 10),
+              },
+              file,
+              link
+            );
+            const added = (updated.skills || []).map((sk) => sk.name).filter((name) => !before.has(name));
+            Nav.showToast(
+              added.length ? `Achievement added. New skills on your profile: ${added.join(", ")}.` : "Achievement added. Your skill levels were updated.",
+              "success"
+            );
+            renderAll();
+          } catch (err) {
+            Nav.showToast(err.message || "Could not add the achievement.", "error");
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Add";
+          }
         });
         document.getElementById("cancel-achv-btn").addEventListener("click", () => renderAll());
       });
     }
 
-    document.querySelectorAll(".remove-achv-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const achievements = student.achievements.filter((a) => a.id !== btn.dataset.id);
-        DB.updateStudent(student.id, { achievements });
-        renderAll();
-      });
-    });
   }
+
+  /* ---------- certificate viewer ---------- */
+  let certObjectUrl = null;
+  function closeCertificate() {
+    const modal = document.getElementById("cert-modal");
+    if (modal) modal.hidden = true;
+    const body = document.getElementById("cert-modal-body");
+    if (body) body.innerHTML = "";
+    if (certObjectUrl) {
+      URL.revokeObjectURL(certObjectUrl);
+      certObjectUrl = null;
+    }
+  }
+  async function openCertificate(student, achievement) {
+    if (!achievement) return;
+    const modal = document.getElementById("cert-modal");
+    const body = document.getElementById("cert-modal-body");
+    document.getElementById("cert-modal-title").textContent = achievement.title;
+    document.getElementById("cert-modal-meta").textContent = `${student.name} · ${achievement.certificateName || "certificate"}`;
+    body.innerHTML = '<div class="small muted" style="padding:40px;text-align:center;">Loading certificate…</div>';
+    modal.hidden = false;
+    try {
+      const res = await fetch(DB.certificateUrl(student.id, achievement.id), { credentials: "same-origin" });
+      if (!res.ok) throw new Error(res.status === 404 ? "No certificate uploaded for this achievement." : "Could not load the certificate.");
+      const blob = await res.blob();
+      certObjectUrl = URL.createObjectURL(blob);
+      body.innerHTML = blob.type === "application/pdf"
+        ? `<iframe src="${certObjectUrl}" title="Certificate" style="width:100%;height:70vh;border:0;border-radius:8px;"></iframe>`
+        : `<img src="${certObjectUrl}" alt="Certificate" style="max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:8px;" />`;
+      document.getElementById("cert-modal-newtab").onclick = () => window.open(certObjectUrl, "_blank");
+    } catch (err) {
+      body.innerHTML = `<div class="small muted" style="padding:40px;text-align:center;">${err.message}</div>`;
+    }
+  }
+  document.querySelectorAll("[data-close-cert]").forEach((el) => el.addEventListener("click", closeCertificate));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeCertificate();
+  });
 
   function renderAll() {
     renderSwitcher();

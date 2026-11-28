@@ -48,6 +48,10 @@ public class Student {
     @Column(name = "status_note")
     private String statusNote;
 
+    /** True once the student has uploaded a resume and their skill profile was built from it. */
+    @Column(name = "resume_uploaded", nullable = false)
+    private boolean resumeUploaded;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public User getUser() { return user; }
@@ -72,4 +76,6 @@ public class Student {
     public void setStatus(StudentStatus status) { this.status = status; }
     public String getStatusNote() { return statusNote; }
     public void setStatusNote(String statusNote) { this.statusNote = statusNote; }
+    public boolean isResumeUploaded() { return resumeUploaded; }
+    public void setResumeUploaded(boolean resumeUploaded) { this.resumeUploaded = resumeUploaded; }
 }

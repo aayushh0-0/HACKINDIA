@@ -179,9 +179,13 @@
         org: a.org,
         detail: a.detail || "",
         date: a.date || "",
+        hasCertificate: !!a.hasCertificate,
+        certificateName: a.certificateName || "",
+        evidenceUrl: a.evidenceUrl || "",
       })),
       status: dto.status,
       statusNote: dto.statusNote || "",
+      resumeUploaded: !!dto.resumeUploaded,
       opportunityApplications: dto.opportunityApplications || 0,
       mentorId: str(dto.mentorId),
     };
@@ -656,7 +660,61 @@
     return item;
   }
 
+  /* ---------- resume-built profile & achievement certificates ---------- */
+
+  /** Sends the skills extracted from the resume; the server builds the profile. Returns the updated student. */
+  async function applyResume(studentId, fileName, skills, text) {
+    const dto = await Api.json(`/api/students/${num(studentId)}/resume`, {
+      method: "POST",
+      body: JSON.stringify({ fileName, skills, text }),
+    });
+    return replaceStudentInCache(dto);
+  }
+
+  async function postMultipart(url, formData) {
+    await Api.ensureCsrf();
+    const res = await fetch(url, {
+      method: "POST",
+      body: formData,
+      credentials: "same-origin",
+      headers: { "X-XSRF-TOKEN": Api.getCsrfToken() },
+    });
+    const text = await res.text();
+    let body = null;
+    try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+    if (!res.ok) throw new Error((body && (body.error || body.message)) || `Upload failed (${res.status})`);
+    return body;
+  }
+
+  /** New achievement with its proof: a certificate file and/or a profile link. Returns the updated student. */
+  async function addAchievementWithProof(studentId, achievement, file, link) {
+    const form = new FormData();
+    Object.keys(achievement).forEach((k) => {
+      if (achievement[k] != null && achievement[k] !== "") form.append(k, achievement[k]);
+    });
+    if (file) form.append("file", file);
+    if (link) form.append("link", link);
+    return replaceStudentInCache(await postMultipart(`/api/students/${num(studentId)}/achievements/with-proof`, form));
+  }
+
+  /** Attach or replace the certificate of an existing achievement. */
+  async function attachCertificate(studentId, achievementId, file) {
+    const form = new FormData();
+    form.append("file", file);
+    return replaceStudentInCache(
+      await postMultipart(`/api/students/${num(studentId)}/achievements/${num(achievementId)}/certificate`, form)
+    );
+  }
+
+  function certificateUrl(studentId, achievementId) {
+    return `/api/students/${num(studentId)}/achievements/${num(achievementId)}/certificate`;
+  }
+
   global.DB = {
+    applyResume,
+    addAchievementWithProof,
+    attachCertificate,
+    certificateUrl,
     GOALS,
     OPPORTUNITIES,
     DEMO_ACCOUNTS,

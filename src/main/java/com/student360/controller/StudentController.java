@@ -1,8 +1,17 @@
 package com.student360.controller;
 
 import com.student360.dto.*;
+import com.student360.enums.AchievementType;
+import com.student360.repository.AchievementCertificateStore;
 import com.student360.service.StudentService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.charset.StandardCharsets;
 
 import java.util.List;
 
@@ -64,5 +73,53 @@ public class StudentController {
     @GetMapping("/{id}/inequality")
     public com.student360.dto.InequalityNudgeDto getInequalityNudge(@PathVariable Long id) {
         return studentService.getInequalityNudge(id);
+    }
+
+    /** Skills extracted from the student's resume build their profile. */
+    @PostMapping("/{id}/resume")
+    public StudentDetailDto applyResume(@PathVariable Long id, @RequestBody ResumeSkillsRequest request) {
+        return studentService.applyResume(id, request);
+    }
+
+    /** New achievement with its proof: a certificate file and/or a profile link (multipart form). */
+    @PostMapping(value = "/{id}/achievements/with-proof", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public StudentDetailDto addAchievementWithProof(
+            @PathVariable Long id,
+            @RequestParam String type,
+            @RequestParam String title,
+            @RequestParam(required = false) String org,
+            @RequestParam(required = false) String detail,
+            @RequestParam(required = false) String date,
+            @RequestParam(required = false) String link,
+            @RequestParam(value = "file", required = false) MultipartFile file
+    ) {
+        AchievementRequest request = new AchievementRequest();
+        request.setType(AchievementType.fromValue(type));
+        request.setTitle(title);
+        request.setOrg(org);
+        request.setDetail(detail);
+        request.setDate(date);
+        return studentService.addAchievementWithProof(id, request, file, link);
+    }
+
+    /** Attach or replace the certificate of an existing achievement. */
+    @PostMapping(value = "/{id}/achievements/{achievementId}/certificate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public StudentDetailDto attachCertificate(
+            @PathVariable Long id,
+            @PathVariable Long achievementId,
+            @RequestParam("file") MultipartFile file
+    ) {
+        return studentService.attachCertificate(id, achievementId, file);
+    }
+
+    /** The certificate file itself, shown inline in the browser. */
+    @GetMapping("/{id}/achievements/{achievementId}/certificate")
+    public ResponseEntity<byte[]> getCertificate(@PathVariable Long id, @PathVariable Long achievementId) {
+        AchievementCertificateStore.Certificate certificate = studentService.getCertificate(id, achievementId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(certificate.contentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                        .filename(certificate.fileName(), StandardCharsets.UTF_8).build().toString())
+                .body(certificate.data());
     }
 }
