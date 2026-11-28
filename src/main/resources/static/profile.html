@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Profile — Student360</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="assets/favicon.png" type="image/png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/styles.css" />
@@ -26,6 +26,24 @@
     <div id="switcher-mount"></div>
     <div id="profile-mount" style="margin-top:18px;"></div>
   </main>
+</div>
+
+<!-- Certificate viewer (opened from an achievement) -->
+<div id="cert-modal" hidden style="position:fixed;inset:0;z-index:1000;">
+  <div data-close-cert style="position:absolute;inset:0;background:rgba(15,23,42,.55);"></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="cert-modal-title" style="position:relative;max-width:860px;width:calc(100% - 32px);margin:5vh auto 0;background:var(--surface,#fff);border-radius:14px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;">
+      <div style="min-width:0;">
+        <h3 id="cert-modal-title" style="margin:0;font-size:16px;">Certificate</h3>
+        <div id="cert-modal-meta" class="small muted"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <button type="button" class="btn btn-secondary btn-sm" id="cert-modal-newtab">Open in new tab</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-cert>Close</button>
+      </div>
+    </div>
+    <div id="cert-modal-body"></div>
+  </div>
 </div>
 
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>

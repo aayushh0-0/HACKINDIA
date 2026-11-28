@@ -106,7 +106,8 @@ public class AuthService {
         student.setUser(user);
         student.setGoal(resolveGoal(request.getGoalId()));
         student.setGender(Gender.UNSPECIFIED);
-        student.setStatus(StudentStatus.NEEDS_ATTENTION);
+        student.setStatus(StudentStatus.AT_RISK); // no resume yet, so no skill profile
+        student.setStatusNote("Resume not uploaded yet, so the skill profile hasn't been built. Upload a resume to get a skill index.");
         if (request.getInstitution() != null && !request.getInstitution().isBlank()) {
             student.setInstitution(resolveInstitution(request.getInstitution().trim()));
         }

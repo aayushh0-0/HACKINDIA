@@ -98,17 +98,14 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, var(--accent), var(--teal));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: -0.03em;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: url("../assets/logo.png") center / contain no-repeat;
+  /* the old "360" text stays in the HTML for screen readers but is hidden visually */
+  color: transparent;
+  font-size: 0;
+  overflow: hidden;
 }
 
 .brand-name {
