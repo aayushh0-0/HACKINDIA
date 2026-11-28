@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Skill Graph &amp; Index — Student360</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="title-row">
+        <button id="menu-toggle" class="btn btn-ghost btn-sm menu-toggle" type="button"><i data-lucide="menu" class="icon"></i></button>
+        <div>
+          <h1 class="page-title" id="page-title">Skill Graph &amp; Index</h1>
+          <p class="page-subtitle" id="page-subtitle">Proficiency across every skill, and one composite fit score.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="switcher-mount"></div>
+
+    <div class="grid grid-2" style="align-items:start; margin-top:18px;">
+      <div class="card card-pad">
+        <div class="section-heading"><h3><i data-lucide="radar" class="icon"></i> Skill Graph</h3></div>
+        <div style="position:relative; height:340px;"><canvas id="radar-chart"></canvas></div>
+        <div class="flex gap-12 wrap" style="margin-top:14px; justify-content:center;">
+          <div class="roster-legend-item"><span class="status-dot on-track"></span> Strong (70%+)</div>
+          <div class="roster-legend-item"><span class="status-dot needs-attention"></span> Moderate (45-69%)</div>
+          <div class="roster-legend-item"><span class="status-dot at-risk"></span> Weak (below 45%)</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card card-pad" style="margin-bottom:18px; text-align:center;">
+          <div class="small muted" style="font-weight:700; text-transform:uppercase; letter-spacing:0.04em;">Overall Skill Index</div>
+          <div style="position:relative; width:150px; height:150px; margin:14px auto;"><canvas id="index-ring"></canvas>
+            <div id="index-ring-label" style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800;"></div>
+          </div>
+          <p class="small muted" id="index-caption" style="margin:0;"></p>
+        </div>
+
+        <div class="card card-pad">
+          <div class="section-heading"><h3><i data-lucide="bar-chart-2" class="icon"></i> Skill Index Breakdown</h3></div>
+          <div id="skill-bars"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  // Fallback CDN if jsDelivr fails
+  if (typeof Chart === "undefined") {
+    document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"><\/script>');
+  }
+</script>
+<script src="js/core/api.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/features.js"></script>
+<script src="js/core/session.js"></script>
+<script src="js/core/nav.js"></script>
+<script src="js/pages/skillgraph.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Talent Search — Student360</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="title-row">
+        <button id="menu-toggle" class="btn btn-ghost btn-sm menu-toggle" type="button"><i data-lucide="menu" class="icon"></i></button>
+        <div>
+          <h1 class="page-title" id="page-title">Talent Search</h1>
+          <p class="page-subtitle" id="page-subtitle">Paste a job description — we rank the talent pool by skill index &amp; JD match.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad" style="margin-bottom:18px;">
+      <div class="section-heading"><h3><i data-lucide="briefcase" class="icon"></i> Job description</h3></div>
+      <div class="field">
+        <label for="role-title">Role title</label>
+        <input type="text" id="role-title" placeholder="e.g. Junior Data Scientist" value="Junior Data Scientist" />
+      </div>
+      <div class="field">
+        <label for="jd-text">Paste full job description</label>
+        <textarea id="jd-text" rows="7" placeholder="Paste the JD here. Required skills will be extracted automatically…" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-family:inherit;font-size:13.5px;line-height:1.45;resize:vertical;box-sizing:border-box;">We are hiring a Junior Data Scientist with strong Python, SQL, and Machine Learning skills. Experience with Pandas, Scikit-learn, and data visualisation (Tableau or Power BI) is preferred. Good communication and problem-solving ability required.</textarea>
+      </div>
+      <div class="flex gap-8 wrap" style="align-items:center;">
+        <button type="button" class="btn btn-primary" id="run-match-btn">
+          <i data-lucide="sparkles" class="icon" style="width:15px;height:15px;"></i> Find best matches
+        </button>
+        <span class="small muted" id="jd-skills-hint"></span>
+      </div>
+    </div>
+
+    <div id="insight-mount" style="margin-bottom:16px;"></div>
+    <div class="flex justify-between items-center" style="margin-bottom:14px;">
+      <h3 style="font-size:15px;" id="results-count"></h3>
+    </div>
+    <div class="grid grid-2" id="results-mount"></div>
+  </main>
+</div>
+
+<!-- Recruit modal -->
+<div id="recruit-modal" class="s360-modal" hidden aria-hidden="true" style="position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,0.55);">
+  <div style="background:#fff;border-radius:14px;max-width:440px;width:100%;box-shadow:0 25px 50px -12px rgba(15,23,42,0.4);border:1px solid #e2e8f0;">
+    <div style="padding:18px 20px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <h3 style="margin:0;font-size:16px;" id="recruit-modal-title">Recruit student</h3>
+        <p class="small muted" style="margin:4px 0 0;" id="recruit-modal-sub"></p>
+      </div>
+      <button type="button" id="recruit-modal-close" style="border:none;background:#f1f5f9;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:18px;">&times;</button>
+    </div>
+    <div style="padding:16px 20px;">
+      <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;">Remark for the student (optional)</label>
+      <textarea id="recruit-remark" rows="4" placeholder="e.g. Strong Python + ML fit for our DS internship. Please share availability." style="width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:10px;font-family:inherit;font-size:13.5px;box-sizing:border-box;resize:vertical;"></textarea>
+    </div>
+    <div style="padding:12px 20px 18px;display:flex;justify-content:flex-end;gap:10px;border-top:1px solid #f1f5f9;">
+      <button type="button" class="btn btn-ghost" id="recruit-modal-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="recruit-modal-confirm">Send recruitment offer</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/features.js"></script>
+<script src="js/core/session.js"></script>
+<script src="js/core/nav.js"></script>
+<script src="js/services/skill-analyzer.js"></script>
+<script src="js/pages/recruiter.js"></script>
+</body>
+</html>

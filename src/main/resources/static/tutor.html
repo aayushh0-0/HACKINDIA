@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Tutor — Student360</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+<link rel="stylesheet" href="css/pages/tutor.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="title-row">
+        <button id="menu-toggle" class="btn btn-ghost btn-sm menu-toggle" type="button"><i data-lucide="menu" class="icon"></i></button>
+        <div>
+          <h1 class="page-title" id="page-title">AI Career Tutor</h1>
+          <p class="page-subtitle" id="page-subtitle">Ask anything about your career goals, skills, roadmap, or opportunities.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tutor-layout">
+      <aside class="tutor-side">
+        <div class="tutor-side-card">
+          <div class="tutor-avatar-ring">
+            <div class="tutor-avatar"><i data-lucide="bot" class="icon"></i></div>
+          </div>
+          <h3>Career Guide</h3>
+          <p class="small muted">Context-aware assistant for your Student360 profile, goals and skills.</p>
+          <div id="tutor-context" class="tutor-context"></div>
+        </div>
+        <div class="tutor-side-card">
+          <div class="tutor-side-label">Suggested questions</div>
+          <div id="tutor-suggestions" class="tutor-suggestions"></div>
+        </div>
+        </aside>
+
+      <section class="tutor-chat-panel">
+        <div class="tutor-chat-header">
+          <div>
+            <strong>Chat</strong>
+            <span class="small muted" id="tutor-mode-label"> · Guided demo mode</span>
+          </div>
+          <div class="tutor-header-actions">
+            <button type="button" class="btn btn-ghost btn-sm" id="tutor-stop" hidden>Stop</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="tutor-clear">Clear chat</button>
+          </div>
+        </div>
+        <div class="tutor-messages" id="tutor-messages" aria-live="polite"></div>
+        <form class="tutor-composer" id="tutor-form">
+          <textarea id="tutor-input" rows="1" placeholder="Ask about career goals, skills gaps, interviews, roadmap…" required></textarea>
+          <button type="submit" class="tutor-send" id="tutor-send" aria-label="Send">
+            <i data-lucide="send" class="icon" style="width:18px;height:18px;"></i>
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/features.js"></script>
+<script src="js/core/session.js"></script>
+<script src="js/core/nav.js"></script>
+<script src="js/pages/tutor.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Profile — Student360</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="title-row">
+        <button id="menu-toggle" class="btn btn-ghost btn-sm menu-toggle" type="button"><i data-lucide="menu" class="icon"></i></button>
+        <div>
+          <h1 class="page-title" id="page-title">Profile</h1>
+          <p class="page-subtitle" id="page-subtitle">Digital portfolio of academic and extracurricular achievements.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="switcher-mount"></div>
+    <div id="profile-mount" style="margin-top:18px;"></div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/features.js"></script>
+<script src="js/core/session.js"></script>
+<script src="js/core/nav.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+</script>
+<script src="js/services/skill-analyzer.js"></script>
+<script src="js/pages/profile.js"></script>
+</body>
+</html>

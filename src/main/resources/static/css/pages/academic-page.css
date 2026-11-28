@@ -1,0 +1,758 @@
+/* Academic Records — polished faculty UI */
+
+.ar-page {
+  max-width: 1100px;
+}
+
+.ar-search-card {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ar-search-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 8px;
+}
+
+.ar-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ar-search-field {
+  flex: 1;
+  min-width: 240px;
+  position: relative;
+}
+
+.ar-search-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px 11px 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-family: inherit;
+  background: #f8fafc;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 150ms, box-shadow 150ms, background 150ms;
+}
+
+.ar-search-field input:focus {
+  background: #fff;
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+.ar-search-field .ar-search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+  width: 16px;
+  height: 16px;
+}
+
+.ar-search-hint {
+  font-size: 12px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+/* Queue card */
+.ar-queue {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.ar-queue-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ar-queue-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ar-queue-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #4f46e5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ar-queue-title-row h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ar-queue-title-row p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.ar-queue-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ar-chip {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ar-chip.active {
+  border-color: #4f46e5;
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+.ar-chip .ar-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.ar-sort {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Table */
+.ar-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ar-table thead th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #94a3b8;
+  background: #fafbfc;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.ar-table tbody tr {
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+.ar-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.ar-table tbody tr.is-selected {
+  background: #f5f3ff;
+  box-shadow: inset 3px 0 0 #7c3aed;
+}
+
+.ar-table td {
+  padding: 12px 16px;
+  vertical-align: middle;
+  color: #0f172a;
+}
+
+.ar-stu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ar-stu-name {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.ar-stu-course {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.ar-doc-title {
+  font-weight: 600;
+}
+
+.ar-doc-sub {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.ar-ids {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.ar-ids .muted {
+  color: #64748b;
+}
+
+.ar-date {
+  font-size: 12.5px;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.ar-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.ar-status.pending {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.ar-status.under {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.ar-status.needs {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.ar-status.verified {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.ar-status.rejected {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.ar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ar-view-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ar-view-btn:hover {
+  background: #f8fafc;
+  border-color: #c7d2fe;
+  color: #4f46e5;
+}
+
+.ar-more-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.ar-more-btn:hover {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ar-empty {
+  padding: 36px 18px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13.5px;
+}
+
+/* Open profile strip */
+.ar-open-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.ar-open-strip .label {
+  color: #64748b;
+  font-weight: 600;
+}
+
+.ar-open-strip .name {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ar-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.ar-tag.roll {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.ar-tag.apaar {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+
+/* Profile dual cards */
+.ar-profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 860px) {
+  .ar-profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ar-apaar-card {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  padding: 18px 18px 14px;
+  border-left: 4px solid #6366f1;
+  position: relative;
+  overflow: hidden;
+}
+
+.ar-apaar-card::after {
+  content: "";
+  position: absolute;
+  right: -20px;
+  bottom: -20px;
+  width: 120px;
+  height: 120px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.08), transparent 70%);
+  pointer-events: none;
+}
+
+.ar-apaar-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ar-apaar-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ar-apaar-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #eef2ff;
+  color: #4f46e5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ar-apaar-brand h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ar-apaar-brand p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.ar-pill-ok {
+  background: #dcfce7;
+  color: #166534;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.ar-apaar-id-box {
+  background: #f8fafc;
+  border: 1px solid #eef2ff;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.ar-apaar-id-box .lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.ar-apaar-id-box .val {
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ar-copy-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 2px;
+  font-size: 14px;
+}
+
+.ar-copy-btn:hover {
+  color: #4f46e5;
+}
+
+.ar-apaar-foot {
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+.ar-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: #4f46e5;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ar-link:hover {
+  text-decoration: underline;
+}
+
+/* Student identity card */
+.ar-id-card {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.ar-id-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ar-id-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ar-id-person h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.ar-id-person p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.ar-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 640px) {
+  .ar-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ar-meta-cell {
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.ar-meta-cell .lbl {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ar-meta-cell .val {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: break-all;
+}
+
+.ar-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .ar-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.ar-stat {
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  border: 1px solid transparent;
+}
+
+.ar-stat .n {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.ar-stat .l {
+  font-size: 10.5px;
+  font-weight: 600;
+  margin-top: 2px;
+  color: #64748b;
+}
+
+.ar-stat.total {
+  background: #eff6ff;
+  border-color: #dbeafe;
+}
+.ar-stat.total .n {
+  color: #1d4ed8;
+}
+
+.ar-stat.ok {
+  background: #ecfdf5;
+  border-color: #d1fae5;
+}
+.ar-stat.ok .n {
+  color: #047857;
+}
+
+.ar-stat.warn {
+  background: #fff7ed;
+  border-color: #ffedd5;
+}
+.ar-stat.warn .n {
+  color: #c2410c;
+}
+
+.ar-stat.danger {
+  background: #fff1f2;
+  border-color: #ffe4e6;
+}
+.ar-stat.danger .n {
+  color: #be123c;
+}
+
+/* Credentials section */
+.ar-creds {
+  background: #fff;
+  border: 1px solid #e8eaf0;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.ar-creds-head {
+  padding: 16px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ar-creds-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ar-creds-head p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.ar-filter-bar {
+  padding: 12px 18px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: #fafbfc;
+}
+
+.ar-sub-card {
+  border: 1px solid #e8eaf0;
+  border-radius: 12px;
+  padding: 16px;
+  background: #fff;
+  margin-bottom: 12px;
+}
+
+.ar-sub-card:last-child {
+  margin-bottom: 0;
+}
+
+.ar-sub-list {
+  padding: 16px 18px;
+}
+
+.ar-faculty-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.ar-faculty-btns .lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin-right: 4px;
+}
+
+.ar-act {
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ar-act.verify {
+  background: #16a34a;
+}
+.ar-act.review {
+  background: #0284c7;
+}
+.ar-act.reject {
+  background: #dc2626;
+}
+.ar-act.correct {
+  background: #ea580c;
+}

@@ -1,0 +1,3 @@
+-- New students may register without a college; they fill it in later on their profile.
+ALTER TABLE students
+    MODIFY institution_id BIGINT NULL;

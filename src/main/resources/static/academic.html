@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Academic Records &amp; APAAR Verification — Student360</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+<link rel="stylesheet" href="css/pages/academic-modals.css" />
+<link rel="stylesheet" href="css/pages/academic-page.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="title-row">
+        <button id="menu-toggle" class="btn btn-ghost btn-sm menu-toggle" type="button"><i data-lucide="menu" class="icon"></i></button>
+        <div>
+          <h1 class="page-title" id="page-title">Academic Records &amp; APAAR Verification</h1>
+          <p class="page-subtitle" id="page-subtitle">AICTE-approved academic data management and faculty verification workflow.</p>
+        </div>
+      </div>
+      <div id="topbar-action-mount"></div>
+    </div>
+
+    <div id="academic-content" style="margin-top:18px;"></div>
+  </main>
+</div>
+
+<!-- Faculty action modal (always in DOM — shown/hidden by JS) -->
+<div id="faculty-modal" class="s360-modal" hidden aria-hidden="true">
+  <div class="s360-modal__backdrop" data-close="faculty"></div>
+  <div class="s360-modal__card" role="dialog" aria-modal="true" aria-labelledby="faculty-modal-title">
+    <div class="s360-modal__header">
+      <div class="s360-modal__title-row">
+        <div id="faculty-modal-icon" class="s360-modal__icon"></div>
+        <div>
+          <h3 id="faculty-modal-title">Action</h3>
+          <p id="faculty-modal-subtitle" class="s360-modal__subtitle"></p>
+        </div>
+      </div>
+      <button type="button" class="s360-modal__x" data-close="faculty" aria-label="Close">&times;</button>
+    </div>
+    <div class="s360-modal__body">
+      <div class="s360-modal__meta">
+        <div class="s360-modal__meta-label">Submission</div>
+        <div id="faculty-modal-doc" class="s360-modal__meta-title"></div>
+        <div id="faculty-modal-student" class="s360-modal__meta-sub"></div>
+      </div>
+      <label for="faculty-modal-remarks" id="faculty-modal-label" class="s360-modal__label">Remarks</label>
+      <textarea id="faculty-modal-remarks" class="s360-modal__textarea" rows="4"></textarea>
+      <p id="faculty-modal-error" class="s360-modal__error" hidden>Please enter remarks before continuing.</p>
+    </div>
+    <div class="s360-modal__footer">
+      <button type="button" class="btn btn-ghost" data-close="faculty">Cancel</button>
+      <button type="button" id="faculty-modal-confirm" class="btn btn-primary">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Student submit modal -->
+<div id="submit-modal" class="s360-modal" hidden aria-hidden="true">
+  <div class="s360-modal__backdrop" data-close="submit"></div>
+  <div class="s360-modal__card sub-modal-card" role="dialog" aria-modal="true" aria-labelledby="submit-modal-title">
+    <div class="sub-modal-header">
+      <div class="sub-modal-title-block">
+        <div class="sub-modal-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        </div>
+        <div>
+          <h3 id="submit-modal-title">Submit Academic Credential</h3>
+          <p class="sub-modal-sub">Upload your academic record for faculty verification</p>
+        </div>
+      </div>
+      <button type="button" class="sub-modal-x" data-close="submit" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="academic-submit-form" class="sub-modal-body">
+      <div class="sub-field">
+        <label class="sub-label" for="sub-doc-type">
+          <span class="sub-label-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          Document Type <span class="req">*</span>
+        </label>
+        <select id="sub-doc-type" class="sub-input" required>
+          <option value="Semester Marksheet">Semester Marksheet</option>
+          <option value="Consolidated Marksheet">Consolidated Marksheet</option>
+          <option value="Degree Certificate">Degree Certificate</option>
+          <option value="Diploma Certificate">Diploma Certificate</option>
+          <option value="Other Academic Document">Other Academic Document</option>
+        </select>
+      </div>
+
+      <div class="sub-row">
+        <div class="sub-field">
+          <label class="sub-label" for="sub-year">
+            <span class="sub-label-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+            Academic Year <span class="req">*</span>
+          </label>
+          <select id="sub-year" class="sub-input" required>
+            <option value="2025-2026">2025-2026</option>
+            <option value="2024-2025">2024-2025</option>
+            <option value="2023-2024">2023-2024</option>
+            <option value="2022-2023">2022-2023</option>
+          </select>
+        </div>
+        <div class="sub-field">
+          <label class="sub-label" for="sub-semester">
+            <span class="sub-label-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            Semester / Term <span class="req">*</span>
+          </label>
+          <select id="sub-semester" class="sub-input" required>
+            <option value="Semester 1">Semester 1</option>
+            <option value="Semester 2">Semester 2</option>
+            <option value="Semester 3">Semester 3</option>
+            <option value="Semester 4">Semester 4</option>
+            <option value="Semester 5" selected>Semester 5</option>
+            <option value="Semester 6">Semester 6</option>
+            <option value="Semester 7">Semester 7</option>
+            <option value="Semester 8">Semester 8</option>
+            <option value="Final">Final</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sub-field">
+        <label class="sub-label" for="sub-course">
+          <span class="sub-label-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
+          Course / Program <span class="req">*</span>
+        </label>
+        <select id="sub-course" class="sub-input" required>
+          <option value="B.Tech Computer Science & Engineering">B.Tech Computer Science &amp; Engineering</option>
+          <option value="B.Tech Information Technology">B.Tech Information Technology</option>
+          <option value="B.Tech Electronics & Communication">B.Tech Electronics &amp; Communication</option>
+          <option value="B.Tech Mechanical Engineering">B.Tech Mechanical Engineering</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="sub-field">
+        <label class="sub-label" for="sub-grade">
+          <span class="sub-label-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+          Secured Grade / CGPA / Percentage <span class="req">*</span>
+        </label>
+        <div class="sub-grade-wrap">
+        <input type="text" id="sub-grade" class="sub-input" value="8.90 CGPA" required placeholder="e.g. 8.90 CGPA" />
+        <span class="sub-grade-hint">e.g. 8.90</span>
+      </div>
+      </div>
+
+      <div class="sub-field">
+        <label class="sub-label">
+          <span class="sub-label-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></span>
+          Upload Document (PDF / Image) <span class="req">*</span>
+        </label>
+        <div class="sub-dropzone" id="sub-dropzone">
+          <input type="file" id="sub-file" accept=".pdf,image/*" class="sub-dropzone-input" />
+          <div class="sub-dropzone-inner">
+            <div class="sub-dropzone-cloud">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16l-4-4-4 4"/><path d="M12 12v9"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+            </div>
+            <div class="sub-dropzone-title" id="sub-file-label">Drag &amp; drop your file here</div>
+            <div class="sub-dropzone-hint">or click to choose a file</div>
+            <div class="sub-dropzone-hint" style="margin-top:2px;">PDF or image · Max size 10 MB</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-modal-footer">
+        <button type="button" class="sub-btn-ghost" data-close="submit">Cancel</button>
+        <button type="submit" class="sub-btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Submit for Verification
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- In-app document preview -->
+<div id="doc-preview-modal" class="doc-preview-modal" hidden aria-hidden="true">
+  <div class="doc-preview-backdrop" data-close-preview></div>
+  <div class="doc-preview-card" role="dialog" aria-modal="true" aria-labelledby="doc-preview-title">
+    <div class="doc-preview-header">
+      <div style="min-width:0;">
+        <h3 id="doc-preview-title">Document</h3>
+        <div class="doc-preview-meta" id="doc-preview-meta"></div>
+      </div>
+      <div class="doc-preview-tools">
+        <button type="button" id="doc-preview-newtab" hidden>Open in new tab</button>
+        <button type="button" data-close-preview aria-label="Close">Close</button>
+      </div>
+    </div>
+    <div class="doc-preview-body" id="doc-preview-body"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";}</script>
+<script src="js/services/file-store.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/features.js"></script>
+<script src="js/core/session.js"></script>
+<script src="js/core/nav.js"></script>
+<script src="js/pages/academic.js"></script>
+</body>
+</html>

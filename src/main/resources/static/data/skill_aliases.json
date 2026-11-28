@@ -1,0 +1,167 @@
+{
+  "python": "Python",
+  "py": "Python",
+  "python3": "Python",
+  "python 3": "Python",
+
+  "machine learning": "Machine Learning",
+  "machine-learning": "Machine Learning",
+  "ml": "Machine Learning",
+  "machinelearning": "Machine Learning",
+
+  "deep learning": "Deep Learning",
+  "deep-learning": "Deep Learning",
+  "dl": "Deep Learning",
+
+  "artificial intelligence": "Artificial Intelligence",
+  "artificial-intelligence": "Artificial Intelligence",
+  "ai": "Artificial Intelligence",
+
+  "natural language processing": "NLP",
+  "natural-language-processing": "NLP",
+  "nlp": "NLP",
+
+  "computer vision": "Computer Vision",
+  "computer-vision": "Computer Vision",
+  "cv": "Computer Vision",
+
+  "tensorflow": "TensorFlow",
+  "tensor flow": "TensorFlow",
+  "tf": "TensorFlow",
+
+  "pytorch": "PyTorch",
+  "py torch": "PyTorch",
+  "torch": "PyTorch",
+
+  "scikit learn": "Scikit-learn",
+  "scikit-learn": "Scikit-learn",
+  "sklearn": "Scikit-learn",
+
+  "javascript": "JavaScript",
+  "java script": "JavaScript",
+  "js": "JavaScript",
+
+  "typescript": "TypeScript",
+  "type script": "TypeScript",
+  "ts": "TypeScript",
+
+  "react": "React",
+  "reactjs": "React",
+  "react js": "React",
+  "react.js": "React",
+
+  "node": "Node.js",
+  "nodejs": "Node.js",
+  "node js": "Node.js",
+  "node.js": "Node.js",
+
+  "next": "Next.js",
+  "nextjs": "Next.js",
+  "next js": "Next.js",
+  "next.js": "Next.js",
+
+  "express": "Express.js",
+  "expressjs": "Express.js",
+  "express js": "Express.js",
+
+  "cplusplus": "C++",
+  "c plus plus": "C++",
+  "cpp": "C++",
+  "c++": "C++",
+
+  "csharp": "C#",
+  "c sharp": "C#",
+  "c#": "C#",
+
+  "dotnet": ".NET",
+  "dot net": ".NET",
+  ".net": ".NET",
+
+  "postgres": "PostgreSQL",
+  "postgresql": "PostgreSQL",
+  "psql": "PostgreSQL",
+
+  "mysql": "MySQL",
+  "my sql": "MySQL",
+
+  "mongo": "MongoDB",
+  "mongodb": "MongoDB",
+  "mongo db": "MongoDB",
+
+  "aws": "AWS",
+  "amazon web services": "AWS",
+
+  "gcp": "Google Cloud",
+  "google cloud": "Google Cloud",
+  "google cloud platform": "Google Cloud",
+
+  "azure": "Azure",
+  "microsoft azure": "Azure",
+
+  "docker": "Docker",
+  "containerization": "Docker",
+  "docker container": "Docker",
+
+  "k8s": "Kubernetes",
+  "kube": "Kubernetes",
+  "kubernetes": "Kubernetes",
+
+  "git": "Git",
+  "version control": "Git",
+
+  "github": "GitHub",
+  "git hub": "GitHub",
+
+  "linux": "Linux",
+  "ubuntu": "Linux",
+  "debian": "Linux",
+  "centos": "Linux",
+
+  "rest": "REST API",
+  "rest api": "REST API",
+  "restful api": "REST API",
+
+  "api": "API Development",
+  "api development": "API Development",
+
+  "rag": "Retrieval Augmented Generation",
+  "retrieval augmented generation": "Retrieval Augmented Generation",
+
+  "llm": "Large Language Models",
+  "llms": "Large Language Models",
+  "large language model": "Large Language Models",
+  "large language models": "Large Language Models",
+
+  "gen ai": "Generative AI",
+  "genai": "Generative AI",
+  "generative ai": "Generative AI",
+
+  "prompt engineering": "Prompt Engineering",
+  "prompt engineer": "Prompt Engineering",
+
+  "vector db": "Vector Databases",
+  "vector database": "Vector Databases",
+  "vector databases": "Vector Databases",
+
+  "ethical hacking": "Ethical Hacking",
+  "cyber security": "Cybersecurity",
+  "cybersecurity": "Cybersecurity",
+
+  "pentesting": "Penetration Testing",
+  "penetration testing": "Penetration Testing",
+  "pen testing": "Penetration Testing",
+
+  "network security": "Network Security",
+
+  "object oriented programming": "Object Oriented Programming",
+  "oop": "Object Oriented Programming",
+
+  "data structures": "Data Structures",
+  "dsa": "Data Structures",
+
+  "algorithms": "Algorithms",
+  "algo": "Algorithms",
+
+  "sql": "SQL",
+  "structured query language": "SQL"
+}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Co-curricular Activities — Student360</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/styles.css" />
+<link rel="stylesheet" href="css/pages/academic-modals.css" />
+<link rel="stylesheet" href="css/pages/academic-page.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="title-row">
+        <button id="menu-toggle" class="btn btn-ghost btn-sm menu-toggle" type="button"><i data-lucide="menu" class="icon"></i></button>
+        <div>
+          <h1 class="page-title" id="page-title">Co-curricular Activities</h1>
+          <p class="page-subtitle" id="page-subtitle">Submit sports, cultural, clubs and community activities for faculty verification.</p>
+        </div>
+      </div>
+      <div id="topbar-action-mount"></div>
+    </div>
+    <div id="co-content" style="margin-top:18px;"></div>
+  </main>
+</div>
+
+<!-- Faculty action modal -->
+<div id="co-faculty-modal" class="s360-modal" hidden aria-hidden="true">
+  <div class="s360-modal__backdrop" data-close="co-faculty"></div>
+  <div class="s360-modal__card" role="dialog" aria-modal="true">
+    <div class="s360-modal__header">
+      <div class="s360-modal__title-row">
+        <div id="co-faculty-modal-icon" class="s360-modal__icon"></div>
+        <div>
+          <h3 id="co-faculty-modal-title">Action</h3>
+          <p id="co-faculty-modal-subtitle" class="s360-modal__subtitle"></p>
+        </div>
+      </div>
+      <button type="button" class="s360-modal__x" data-close="co-faculty" aria-label="Close">&times;</button>
+    </div>
+    <div class="s360-modal__body">
+      <div class="s360-modal__meta">
+        <div class="s360-modal__meta-label">Activity</div>
+        <div id="co-faculty-modal-doc" class="s360-modal__meta-title"></div>
+        <div id="co-faculty-modal-student" class="s360-modal__meta-sub"></div>
+      </div>
+      <label for="co-faculty-modal-remarks" id="co-faculty-modal-label" class="s360-modal__label">Remarks</label>
+      <textarea id="co-faculty-modal-remarks" class="s360-modal__textarea" rows="4"></textarea>
+      <p id="co-faculty-modal-error" class="s360-modal__error" hidden>Please enter remarks before continuing.</p>
+    </div>
+    <div class="s360-modal__footer">
+      <button type="button" class="btn btn-ghost" data-close="co-faculty">Cancel</button>
+      <button type="button" id="co-faculty-modal-confirm" class="btn btn-primary">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Student submit modal -->
+<div id="co-submit-modal" class="s360-modal" hidden aria-hidden="true">
+  <div class="s360-modal__backdrop" data-close="co-submit"></div>
+  <div class="s360-modal__card sub-modal-card" role="dialog" aria-modal="true">
+    <div class="sub-modal-header">
+      <div class="sub-modal-title-block">
+        <div class="sub-modal-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+        </div>
+        <div>
+          <h3>Submit Co-curricular Activity</h3>
+          <p class="sub-modal-sub">Upload proof for faculty mentor verification</p>
+        </div>
+      </div>
+      <button type="button" class="sub-modal-x" data-close="co-submit" aria-label="Close">&times;</button>
+    </div>
+    <form id="co-submit-form" class="sub-modal-body">
+      <div class="sub-field">
+        <label class="sub-label" for="co-type">Activity Type <span class="req">*</span></label>
+        <select id="co-type" class="sub-input" required>
+          <option value="Hackathon">Hackathon</option>
+          <option value="Competition">Competition</option>
+          <option value="Sports">Sports</option>
+          <option value="Cultural">Cultural</option>
+          <option value="Club / Society">Club / Society</option>
+          <option value="Community Service">Community Service</option>
+          <option value="Internship (non-credit)">Internship (non-credit)</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="sub-field">
+        <label class="sub-label" for="co-title">Activity Title <span class="req">*</span></label>
+        <input type="text" id="co-title" class="sub-input" required placeholder="e.g. Inter-college Debate Championship" />
+      </div>
+      <div class="sub-row">
+        <div class="sub-field">
+          <label class="sub-label" for="co-org">Organisation <span class="req">*</span></label>
+          <input type="text" id="co-org" class="sub-input" required placeholder="e.g. GLBITM Cultural Club" />
+        </div>
+        <div class="sub-field">
+          <label class="sub-label" for="co-role">Your Role <span class="req">*</span></label>
+          <input type="text" id="co-role" class="sub-input" required placeholder="e.g. Participant / Team Lead" />
+        </div>
+      </div>
+      <div class="sub-row">
+        <div class="sub-field">
+          <label class="sub-label" for="co-date">Activity Date <span class="req">*</span></label>
+          <input type="date" id="co-date" class="sub-input" required />
+        </div>
+        <div class="sub-field">
+          <label class="sub-label" for="co-outcome">Outcome / Result</label>
+          <input type="text" id="co-outcome" class="sub-input" placeholder="e.g. Winner, Finalist, Certificate" />
+        </div>
+      </div>
+      <div class="sub-field">
+        <label class="sub-label" for="co-desc">Short Description</label>
+        <input type="text" id="co-desc" class="sub-input" placeholder="Brief description of your contribution" />
+      </div>
+      <div class="sub-field">
+        <label class="sub-label">Proof Document (PDF / Image) <span class="req">*</span></label>
+        <div class="sub-dropzone" id="co-dropzone">
+          <input type="file" id="co-file" accept=".pdf,image/*" class="sub-dropzone-input" />
+          <div class="sub-dropzone-inner">
+            <div class="sub-dropzone-cloud">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 16l-4-4-4 4"/><path d="M12 12v9"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+            </div>
+            <div class="sub-dropzone-title" id="co-file-label">Drag &amp; drop your file here</div>
+            <div class="sub-dropzone-hint">or click to choose a file · Max 10 MB</div>
+          </div>
+        </div>
+      </div>
+      <div class="sub-modal-footer">
+        <button type="button" class="sub-btn-ghost" data-close="co-submit">Cancel</button>
+        <button type="submit" class="sub-btn-primary">Submit for Verification</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/data.js"></script>
+<script src="js/core/features.js"></script>
+<script src="js/core/session.js"></script>
+<script src="js/core/nav.js"></script>
+<script src="js/pages/cocurricular.js"></script>
+</body>
+</html>
