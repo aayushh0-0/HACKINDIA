@@ -7,7 +7,7 @@
   const session = Nav.initPage({
     page: "home",
     title: "Home",
-    allowedRoles: ["student", "parent", "faculty", "recruiter"],
+    allowedRoles: ["student", "parent", "faculty"],
   });
   if (!session) return;
 
@@ -17,7 +17,6 @@
     student: `Welcome back, ${firstName}. Here's your skill journey at a glance.`,
     parent: `Track your child's progress, roadmap and skill development.`,
     faculty: `Mentor smarter with root-cause insight across your class.`,
-    recruiter: `Discover and rank the best-fit candidates for your open roles.`,
   };
   subtitleEl.textContent = subtitles[session.role];
 
@@ -49,15 +48,6 @@
         </div>
       </a>
     `;
-  } else if (session.role === "recruiter") {
-    const avgIndex = Math.round(students.reduce((sum, s) => sum + DB.computeGoalFitIndex(s), 0) / students.length);
-    rosterMount.innerHTML = `
-      <div class="grid grid-3">
-        <div class="kpi-card"><div class="kpi-label">Students in talent pool</div><div class="kpi-value">${summary.total}</div></div>
-        <div class="kpi-card"><div class="kpi-label">Average skill index</div><div class="kpi-value">${avgIndex}%</div></div>
-        <div class="kpi-card"><div class="kpi-label">Career tracks covered</div><div class="kpi-value">${DB.GOALS.length}</div></div>
-      </div>
-    `;
   }
 
   /* ---------- action cards ---------- */
@@ -70,7 +60,6 @@
     resume: { icon: "file-text", title: "Resume", desc: "Auto-updating resume you can download anytime." },
     analytics: { icon: "bar-chart-3", title: "Class Analytics", desc: "Spot at-risk students and mentor with root-cause insight." },
     assign: { icon: "user-cog", title: "Assign Mentors", desc: "Search students and assign them to any faculty mentor." },
-    recruiterSearch: { icon: "search", title: "Talent Search", desc: "Rank candidates by skill index for any role you're hiring for." },
     tutor: { icon: "bot", title: "AI Tutor", desc: "Ask an AI mentor about skills, study plans and placements." },
     academic: { icon: "award", title: "Academic Records", desc: "Upload marksheets and certificates for faculty verification." },
     cocurricular: { icon: "trophy", title: "Co-curricular", desc: "Sports, clubs and events, verified by your mentor." },
@@ -84,18 +73,16 @@
     resume: "resume.html",
     analytics: "analytics.html",
     assign: "assign-mentors.html",
-    recruiterSearch: "recruiter.html",
     tutor: "tutor.html",
     academic: "academic.html",
     cocurricular: "cocurricular.html",
   };
   // card key → feature key in js/core/features.js
-  const CARD_FEATURE = { recruiterSearch: "recruiter" };
+  const CARD_FEATURE = {};
   const ROLE_CARDS = {
     student: ["profile", "resume", "roadmap", "skillgraph", "opportunities", "academic", "cocurricular", "meetings", "tutor"],
     parent: ["profile", "roadmap", "skillgraph", "academic", "cocurricular", "meetings"],
     faculty: ["analytics", "assign", "academic", "cocurricular", "profile", "roadmap", "skillgraph", "meetings", "opportunities", "resume"],
-    recruiter: ["recruiterSearch"],
   };
 
   const cardsMount = document.getElementById("cards-mount");
@@ -117,7 +104,65 @@
 
   if (window.lucide) lucide.createIcons();
 
-  /* ---------- Student notifications (recruit offers) ---------- */
+  const esc = (s) =>
+    String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ---------- Student: scheduled mentorship meetings (Google Meet) ---------- */
+  function renderScheduledMeetings() {
+    if (session.role !== "student" || !window.GoogleMeet || (window.Features && !Features.on("meetings"))) return;
+    const upcoming = DB.getMeetingsForStudent(session.studentId)
+      .filter((m) => m.status === "scheduled" && GoogleMeet.phase(m) !== "ended")
+      .sort((a, b) => GoogleMeet.startOf(a) - GoogleMeet.startOf(b));
+
+    let host = document.getElementById("student-meetings-mount");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "student-meetings-mount";
+      host.style.marginBottom = "18px";
+      const main = document.querySelector(".main");
+      const topbar = main && main.querySelector(".topbar");
+      if (main && topbar) main.insertBefore(host, topbar.nextSibling);
+    }
+    host.innerHTML = `
+      <div class="card card-pad">
+        <div class="section-heading">
+          <h3><i data-lucide="calendar-clock" class="icon"></i> Scheduled Meetings
+            ${upcoming.length ? `<span class="tag tag-accent">${upcoming.length} upcoming</span>` : ""}</h3>
+          <a href="meetings.html" class="small">View all</a>
+        </div>
+        ${
+          upcoming.length
+            ? upcoming
+                .slice(0, 4)
+                .map((m) => {
+                  const when = GoogleMeet.startOf(m).toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  });
+                  return `
+            <div class="flex justify-between items-center wrap gap-12" style="padding:10px 0; border-top:1px solid var(--border);">
+              <div>
+                <div style="font-weight:700; font-size:13.5px;">${esc(m.title)}</div>
+                <div class="small muted" style="margin-top:2px;">${when} · ${m.duration || 30} min · with ${esc(m.facultyName)} · ${
+                    m.mode === "Online" ? "Google Meet" : "In-person"
+                  }</div>
+              </div>
+              <div>${GoogleMeet.joinHtml(m)}</div>
+            </div>`;
+                })
+                .join("")
+            : `<p class="small muted" style="margin:0;">No upcoming mentorship sessions yet.</p>`
+        }
+      </div>`;
+    if (window.lucide) lucide.createIcons();
+  }
+  renderScheduledMeetings();
+  setInterval(renderScheduledMeetings, 30000); // turns "Join Google Meet" on at the scheduled time
+
+  /* ---------- Student notifications (meetings, offers) ---------- */
   (function renderStudentNotifications() {
     if (session.role !== "student") return;
     const sid = session.studentId;
@@ -161,15 +206,18 @@
                 n.read ? "#f8fafc" : "#eef2ff"
               };border:1px solid #e2e8f0;">
                 <div class="flex justify-between items-center" style="margin-bottom:4px;">
-                  <strong style="font-size:13.5px;">${n.title}</strong>
+                  <strong style="font-size:13.5px;">${esc(n.title)}</strong>
                   <span class="small muted">${d}</span>
                 </div>
-                <p class="small" style="margin:0 0 8px;">${n.body || ""}</p>
+                <p class="small" style="margin:0 0 8px;">${esc(n.body || "")}</p>
+                <div class="flex gap-8">
+                ${n.type === "meeting" ? `<a class="btn btn-secondary btn-sm" href="meetings.html">Open Meetings</a>` : ""}
                 ${
                   !n.read
                     ? `<button type="button" class="btn btn-ghost btn-sm notif-read-btn" data-id="${n.id}">Mark as read</button>`
                     : ""
                 }
+                </div>
               </div>`;
             })
             .join("")}

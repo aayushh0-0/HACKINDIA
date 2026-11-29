@@ -60,8 +60,18 @@ public class StudentStatusService {
         studentRepository.findAll().forEach(this::recalculate);
     }
 
+    static final String NO_RESUME_NOTE =
+            "Resume not uploaded yet, so the skill profile hasn't been built. Upload a resume to get a skill index.";
+
     @Transactional
     public void recalculate(Student student) {
+        // No resume means no skill profile yet: always at risk until the student uploads one.
+        if (!student.isResumeUploaded()) {
+            student.setStatus(StudentStatus.AT_RISK);
+            student.setStatusNote(NO_RESUME_NOTE);
+            studentRepository.save(student);
+            return;
+        }
         int skillIndex = skillComputationService.goalFitIndex(student);
         List<AcademicScore> scores = academicScoreRepository.findByStudent_Id(student.getId());
         Integer academicAverage = scores.isEmpty()

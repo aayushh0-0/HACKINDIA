@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Co-curricular Activities — Student360</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="assets/favicon.png" type="image/png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/styles.css" />
@@ -121,7 +121,7 @@
       <div class="sub-field">
         <label class="sub-label">Proof Document (PDF / Image) <span class="req">*</span></label>
         <div class="sub-dropzone" id="co-dropzone">
-          <input type="file" id="co-file" accept=".pdf,image/*" class="sub-dropzone-input" />
+          <input type="file" id="co-file" accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp" class="sub-dropzone-input" required />
           <div class="sub-dropzone-inner">
             <div class="sub-dropzone-cloud">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 16l-4-4-4 4"/><path d="M12 12v9"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
@@ -136,6 +136,24 @@
         <button type="submit" class="sub-btn-primary">Submit for Verification</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- In-app proof preview -->
+<div id="co-proof-preview-modal" class="doc-preview-modal" hidden aria-hidden="true">
+  <div class="doc-preview-backdrop" data-close-co-proof-preview></div>
+  <div class="doc-preview-card" role="dialog" aria-modal="true" aria-labelledby="co-proof-preview-title">
+    <div class="doc-preview-header">
+      <div style="min-width:0;">
+        <h3 id="co-proof-preview-title">Proof document</h3>
+        <div class="doc-preview-meta" id="co-proof-preview-meta"></div>
+      </div>
+      <div class="doc-preview-tools">
+        <button type="button" id="co-proof-preview-newtab" hidden>Open in new tab</button>
+        <button type="button" id="co-proof-preview-close" data-close-co-proof-preview aria-label="Close preview">Close</button>
+      </div>
+    </div>
+    <div class="doc-preview-body" id="co-proof-preview-body"></div>
   </div>
 </div>
 

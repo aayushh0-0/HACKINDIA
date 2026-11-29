@@ -12,9 +12,12 @@ import com.student360.exception.ResourceNotFoundException;
 import com.student360.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 public class StudentService {
@@ -32,6 +35,10 @@ public class StudentService {
     private final CurrentUserService currentUserService;
     private final SkillComputationService skillComputationService;
     private final StudentStatusService studentStatusService;
+    private final AchievementCertificateStore certificateStore;
+    private final ResumeTextStore resumeTextStore;
+    private final ProficiencyService proficiencyService;
+    private final SkillDictionary skillDictionary;
 
     public StudentService(
             StudentRepository studentRepository,
@@ -46,7 +53,11 @@ public class StudentService {
             CareerGoalRepository careerGoalRepository,
             CurrentUserService currentUserService,
             SkillComputationService skillComputationService,
-            StudentStatusService studentStatusService
+            StudentStatusService studentStatusService,
+            AchievementCertificateStore certificateStore,
+            ResumeTextStore resumeTextStore,
+            ProficiencyService proficiencyService,
+            SkillDictionary skillDictionary
     ) {
         this.studentRepository = studentRepository;
         this.studentSkillRepository = studentSkillRepository;
@@ -61,6 +72,10 @@ public class StudentService {
         this.currentUserService = currentUserService;
         this.skillComputationService = skillComputationService;
         this.studentStatusService = studentStatusService;
+        this.certificateStore = certificateStore;
+        this.resumeTextStore = resumeTextStore;
+        this.proficiencyService = proficiencyService;
+        this.skillDictionary = skillDictionary;
     }
 
     public List<StudentSummaryDto> listStudentsForCurrentUser() {
@@ -143,65 +158,211 @@ public class StudentService {
         return toDetailDto(student, includeSensitiveFields());
     }
 
-    @Transactional
+    /** Skills can't be typed in by hand: they come only from the student's resume. */
     public StudentDetailDto upsertSkill(Long studentId, AddSkillRequest request) {
+        throw new ForbiddenException("Skills are built from your resume. Upload your resume on the Profile page.");
+    }
+
+    /** Skills can't be removed by hand either: they come only from the student's resume. */
+    public StudentDetailDto removeSkill(Long studentId, String skillName) {
+        throw new ForbiddenException("Skills are built from your resume. Upload your resume on the Profile page.");
+    }
+
+    private static final Set<String> SOFT_SKILLS = Set.of(
+            "communication", "leadership", "problem solving", "teamwork", "time management", "agile", "scrum");
+    private static final int MAX_RESUME_CHARS = 100_000;
+
+    /**
+     * Builds the student's skill profile from their resume. This happens once: after that the
+     * profile keeps growing from achievements (see {@link #addAchievementWithProof}).
+     * Each skill's proficiency is calculated from evidence (see {@link ProficiencyService}).
+     */
+    @Transactional
+    public StudentDetailDto applyResume(Long studentId, ResumeSkillsRequest request) {
         Student student = getAccessibleStudent(studentId);
         ensureCanModifyProfile(student);
+        if (student.isResumeUploaded()) {
+            throw new BadRequestException("Your profile is already built from your resume. Add achievements to keep your skills up to date.");
+        }
 
-        Skill skill = skillRepository.findByName(request.getName())
-                .orElseGet(() -> {
-                    Skill created = new Skill();
-                    created.setName(request.getName());
-                    created.setCategory(SkillCategory.TECHNICAL);
-                    return skillRepository.save(created);
-                });
+        List<String> names = request.skills() == null ? List.of() : request.skills().stream()
+                .filter(name -> name != null && !name.isBlank() && name.trim().length() <= 60)
+                .map(String::trim)
+                .distinct()
+                .limit(60)
+                .toList();
+        String text = request.text() == null ? "" : request.text();
+        if (text.length() > MAX_RESUME_CHARS) text = text.substring(0, MAX_RESUME_CHARS);
+        resumeTextStore.save(studentId, request.fileName(), text);
 
-        StudentSkill studentSkill = studentSkillRepository
-                .findByStudent_IdAndSkill_Id(studentId, skill.getId())
+        List<String> proofTexts = proofTexts(studentId);
+        for (String name : names) {
+            addOrRaiseSkill(student, name, text, proofTexts);
+        }
+
+        student.setResumeUploaded(true);
+        studentRepository.save(student);
+        studentStatusService.recalculate(student); // profile built, so re-check status
+
+        return toDetailDto(student, includeSensitiveFields());
+    }
+
+    /** Adds the skill to the student (creating it in the catalogue if new), or raises its level. Never lowers it. */
+    private void addOrRaiseSkill(Student student, String name, String resumeText, List<String> proofTexts) {
+        Skill skill = skillRepository.findByName(name).orElseGet(() -> {
+            Skill created = new Skill();
+            created.setName(name);
+            created.setCategory(SOFT_SKILLS.contains(name.toLowerCase()) ? SkillCategory.SOFT : SkillCategory.TECHNICAL);
+            return skillRepository.save(created);
+        });
+        int calculated = proficiencyService.score(skill.getName(), resumeText, proofTexts).score();
+        StudentSkill studentSkill = studentSkillRepository.findByStudent_IdAndSkill_Id(student.getId(), skill.getId())
                 .orElseGet(() -> {
                     StudentSkill created = new StudentSkill();
-                    created.setId(new StudentSkillId(studentId, skill.getId()));
+                    created.setId(new StudentSkillId(student.getId(), skill.getId()));
                     created.setStudent(student);
                     created.setSkill(skill);
                     return created;
                 });
-        studentSkill.setProficiency(request.getProficiency());
-        studentSkillRepository.save(studentSkill);
-        studentStatusService.recalculate(student); // skills changed, so re-check at-risk status
-
-        return toDetailDto(student, includeSensitiveFields());
+        if (studentSkill.getProficiency() < calculated || studentSkill.getProficiency() == 0) {
+            studentSkill.setProficiency(Math.max(studentSkill.getProficiency(), calculated));
+            studentSkillRepository.save(studentSkill);
+        }
     }
 
-    @Transactional
-    public StudentDetailDto removeSkill(Long studentId, String skillName) {
-        Student student = getAccessibleStudent(studentId);
-        ensureCanModifyProfile(student);
-
-        Skill skill = skillRepository.findByName(skillName)
-                .orElseThrow(() -> new ResourceNotFoundException("Skill not found"));
-        studentSkillRepository.deleteByStudent_IdAndSkill_Id(studentId, skill.getId());
-        studentStatusService.recalculate(student); // skills changed, so re-check at-risk status
-
-        return toDetailDto(student, includeSensitiveFields());
+    /**
+     * Keeps the profile (and the auto-built resume) up to date after an achievement with proof is added:
+     * 1. skills named in the achievement are added (e.g. "5 stars in Problem Solving on HackerRank" → Problem Solving),
+     * 2. every skill is re-scored, so proof can raise skills the student already had.
+     */
+    private void updateSkillsFromAchievements(Student student, Achievement achievement) {
+        String resumeText = resumeTextStore.findText(student.getId()).orElse("");
+        List<String> proofTexts = proofTexts(student.getId());
+        for (String name : skillDictionary.extract(achievementText(achievement))) {
+            addOrRaiseSkill(student, name, resumeText, proofTexts);
+        }
+        for (StudentSkill studentSkill : studentSkillRepository.findByStudent_Id(student.getId())) {
+            addOrRaiseSkill(student, studentSkill.getSkill().getName(), resumeText, proofTexts);
+        }
+        studentStatusService.recalculate(student);
     }
 
-    @Transactional
+    private static String achievementText(Achievement a) {
+        return String.join(" ",
+                a.getTitle() == null ? "" : a.getTitle(),
+                a.getOrg() == null ? "" : a.getOrg(),
+                a.getDetail() == null ? "" : a.getDetail());
+    }
+
+    /** Text of every achievement that has proof: a certificate file or a profile link. */
+    private List<String> proofTexts(Long studentId) {
+        Map<Long, String> withCertificate = certificateStore.fileNamesForStudent(studentId);
+        return achievementRepository.findByStudent_Id(studentId).stream()
+                .filter(a -> withCertificate.containsKey(a.getId())
+                        || (a.getEvidenceUrl() != null && !a.getEvidenceUrl().isBlank()))
+                .map(StudentService::achievementText)
+                .toList();
+    }
+
+    /** Achievements now always need proof, so the plain JSON endpoint is closed. */
     public StudentDetailDto addAchievement(Long studentId, AchievementRequest request) {
+        throw new BadRequestException("Add the certificate or a profile link as proof of the achievement.");
+    }
+
+    private static final long MAX_CERTIFICATE_BYTES = 5L * 1024 * 1024;
+    private static final Set<String> CERTIFICATE_TYPES = Set.of(
+            "application/pdf", "image/png", "image/jpeg", "image/webp");
+
+    /**
+     * New achievement with its proof: a certificate file, a profile link (e.g. HackerRank, LeetCode), or both.
+     * The skills it names are added to the profile.
+     */
+    @Transactional
+    public StudentDetailDto addAchievementWithProof(Long studentId, AchievementRequest request, MultipartFile file, String link) {
+        boolean hasFile = file != null && !file.isEmpty();
+        String cleanLink = link == null ? "" : link.trim();
+        if (!hasFile && cleanLink.isEmpty()) {
+            throw new BadRequestException("Add the certificate or a link to your profile as proof.");
+        }
+        if (hasFile) validateCertificate(file);
+        if (!cleanLink.isEmpty()) validateLink(cleanLink);
+        if (request.getTitle() == null || request.getTitle().isBlank()) {
+            throw new BadRequestException("Please enter a title.");
+        }
         Student student = getAccessibleStudent(studentId);
         ensureCanModifyProfile(student);
 
         Achievement achievement = new Achievement();
         achievement.setStudent(student);
         achievement.setType(request.getType());
-        achievement.setTitle(request.getTitle());
-        achievement.setOrg(request.getOrg());
+        achievement.setTitle(request.getTitle().trim());
+        achievement.setOrg(request.getOrg() == null || request.getOrg().isBlank() ? "—" : request.getOrg().trim());
         achievement.setDetail(request.getDetail());
-        if (request.getDate() != null) {
-            achievement.setAwardedOn(LocalDate.parse(request.getDate()));
-        }
-        achievementRepository.save(achievement);
+        achievement.setEvidenceUrl(cleanLink.isEmpty() ? null : cleanLink);
+        achievement.setAwardedOn(request.getDate() == null || request.getDate().isBlank()
+                ? LocalDate.now() : LocalDate.parse(request.getDate()));
+        achievement = achievementRepository.save(achievement);
+        if (hasFile) storeCertificate(achievement.getId(), file);
+        updateSkillsFromAchievements(student, achievement);
 
         return toDetailDto(student, includeSensitiveFields());
+    }
+
+    /** Attach or replace the certificate of an existing achievement. */
+    @Transactional
+    public StudentDetailDto attachCertificate(Long studentId, Long achievementId, MultipartFile file) {
+        validateCertificate(file);
+        Student student = getAccessibleStudent(studentId);
+        ensureCanModifyProfile(student);
+        Achievement achievement = getStudentAchievement(studentId, achievementId);
+        storeCertificate(achievement.getId(), file);
+        updateSkillsFromAchievements(student, achievement);
+        return toDetailDto(student, includeSensitiveFields());
+    }
+
+    private void validateLink(String link) {
+        if (link.length() > 500 || !link.matches("(?i)https?://[^\\s<>\"']+")) {
+            throw new BadRequestException("Enter a valid link starting with http:// or https://");
+        }
+    }
+
+    /** Anyone who may view the student (the student, their parent, their faculty, recruiters) may view certificates. */
+    public AchievementCertificateStore.Certificate getCertificate(Long studentId, Long achievementId) {
+        getAccessibleStudent(studentId);
+        getStudentAchievement(studentId, achievementId);
+        return certificateStore.find(achievementId)
+                .orElseThrow(() -> new ResourceNotFoundException("No certificate uploaded for this achievement"));
+    }
+
+    private Achievement getStudentAchievement(Long studentId, Long achievementId) {
+        Achievement achievement = achievementRepository.findById(achievementId)
+                .orElseThrow(() -> new ResourceNotFoundException("Achievement not found"));
+        if (!achievement.getStudent().getId().equals(studentId)) {
+            throw new ForbiddenException("Achievement does not belong to this student");
+        }
+        return achievement;
+    }
+
+    private void validateCertificate(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BadRequestException("Please attach the certificate (PDF or image).");
+        }
+        if (file.getSize() > MAX_CERTIFICATE_BYTES) {
+            throw new BadRequestException("Certificate is too large. Maximum size is 5 MB.");
+        }
+        if (file.getContentType() == null || !CERTIFICATE_TYPES.contains(file.getContentType())) {
+            throw new BadRequestException("Certificate must be a PDF, PNG, JPG or WEBP file.");
+        }
+    }
+
+    private void storeCertificate(Long achievementId, MultipartFile file) {
+        try {
+            String name = file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()
+                    ? "certificate" : file.getOriginalFilename();
+            certificateStore.save(achievementId, name, file.getContentType(), file.getBytes());
+        } catch (java.io.IOException e) {
+            throw new BadRequestException("Could not read the certificate file.");
+        }
     }
 
     @Transactional
@@ -368,9 +529,17 @@ public class StudentService {
                 .map(score -> new SubjectScoreDto(score.getSubject(), score.getScore()))
                 .toList());
 
+        Map<Long, String> certificates = certificateStore.fileNamesForStudent(student.getId());
         dto.setAchievements(achievementRepository.findByStudent_Id(student.getId()).stream()
-                .map(this::toAchievementDto)
+                .map(achievement -> {
+                    AchievementDto achievementDto = toAchievementDto(achievement);
+                    String certificateName = certificates.get(achievement.getId());
+                    achievementDto.setHasCertificate(certificateName != null);
+                    achievementDto.setCertificateName(certificateName);
+                    return achievementDto;
+                })
                 .toList());
+        dto.setResumeUploaded(student.isResumeUploaded());
 
         return dto;
     }
@@ -382,6 +551,7 @@ public class StudentService {
         dto.setTitle(achievement.getTitle());
         dto.setOrg(achievement.getOrg());
         dto.setDetail(achievement.getDetail());
+        dto.setEvidenceUrl(achievement.getEvidenceUrl());
         if (achievement.getAwardedOn() != null) {
             dto.setDate(achievement.getAwardedOn().toString());
         }

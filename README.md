@@ -1,4 +1,4 @@
-> **HackIndia build: Round 1 — One portfolio + skill intelligence · Mentor Round 1 (Sat 3:30 PM)**. This folder always shows this round only; see docs/ROUNDS.md for what each round includes.
+> **HackIndia build: Final Round — AI + industry · Judging Round (Sun 9:00 AM)**. This folder always shows this round only; see docs/ROUNDS.md for what each round includes.
 
 # Student360
 
@@ -28,10 +28,39 @@ If yours differ, or for the AI Tutor, set environment variables in
 *Run → Edit Configurations → Student360Application → Environment variables*:
 
 ```
-DB_USERNAME=root;DB_PASSWORD=your_mysql_password;GEMINI_API_KEY=your_gemini_key
+DB_USERNAME=root;DB_PASSWORD=your_mysql_password;GEMINI_API_KEY=your_gemini_key;GOOGLE_CLIENT_SECRET=your_google_client_secret
 ```
 
 > Only one project can use port 8080 at a time. Stop avenza before running Student360 (or set `PORT=8081`).
+
+### Google Sign-In and Calendar / Meet
+
+The provided Web Client ID is configured as the default `GOOGLE_CLIENT_ID` in
+`application.properties`; override it through the environment if needed. Google Sign-In
+registration uses that public ID in the browser. Calendar authorization and event creation use
+the backend OAuth authorization-code flow: set `GOOGLE_CLIENT_SECRET` on the server only. Never
+put the secret in JavaScript or commit it. The project `.env` file is Git-ignored and can contain:
+
+```
+GOOGLE_CLIENT_ID=479427297083-3s8hqs7pfmmoks1f0m30v38dkv6a3cqi.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+GOOGLE_REDIRECT_URI=http://localhost:8080/api/google/calendar/callback
+```
+
+In Google Cloud Console, enable the Google Calendar API and configure the OAuth consent screen
+for `https://www.googleapis.com/auth/calendar.events`. For local use, add
+`http://localhost:8080` as an authorized JavaScript origin and
+`http://localhost:8080/api/google/calendar/callback` as an authorized redirect URI. For a hosted
+deployment, add the site's exact HTTPS origin and set `GOOGLE_REDIRECT_URI` to the exact HTTPS
+callback URL served by that deployment. Register each origin and redirect URI in the same Web
+OAuth client.
+
+To test Meet scheduling, sign in as faculty, open Meetings, choose an online session, and submit
+it. On first use, approve the Calendar permission in Google's popup. Confirm that the event appears
+in the authorized Google Calendar with the student invited and a Google Meet conference link, then
+confirm the link is saved on the meeting and visible to the student. A scheduled Student360 meeting
+alone does not confirm Google Calendar or Meet creation; check the UI error if Google rejects
+authorization or event creation.
 
 ### Demo logins (password `demo`)
 
@@ -106,4 +135,3 @@ then run the app again: Flyway rebuilds everything.
 | AI Tutor (new) | `GET tutor/health`, `POST tutor/chat` |
 
 Students only see their own records and parents only their child's; faculty and recruiters see all.
-# HACKINDIA

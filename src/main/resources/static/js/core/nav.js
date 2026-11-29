@@ -7,10 +7,9 @@
   "use strict";
 
   const ROUTES = [
-    { id: "home", href: "home.html", label: "Home", icon: "layout-dashboard", roles: ["student", "parent", "faculty", "recruiter"] },
+    { id: "home", href: "home.html", label: "Home", icon: "layout-dashboard", roles: ["student", "parent", "faculty"] },
     { id: "analytics", href: "analytics.html", label: "Class Analytics", icon: "bar-chart-3", roles: ["faculty"] },
     { id: "assign", href: "assign-mentors.html", label: "Assign Mentors", icon: "user-cog", roles: ["faculty"] },
-    { id: "recruiter", href: "recruiter.html", label: "Talent Search", icon: "search", roles: ["recruiter"] },
     { id: "profile", href: "profile.html", label: "Profile", icon: "user-round", roles: ["student", "parent", "faculty"] },
     { id: "roadmap", href: "roadmap.html", label: "Roadmap", icon: "route", roles: ["student", "parent", "faculty"] },
     { id: "skillgraph", href: "skill-graph.html", label: "Skill Graph & Index", icon: "radar", roles: ["student", "parent", "faculty"] },

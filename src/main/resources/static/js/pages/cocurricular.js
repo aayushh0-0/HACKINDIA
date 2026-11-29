@@ -20,6 +20,104 @@
   var searchQuery = "";
   var queueFilter = "ACTIONABLE";
   var pendingAction = null;
+  var activeProofPreviewUrl = null;
+  var proofPreviewRequest = 0;
+  var proofPreviewTrigger = null;
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
+    });
+  }
+
+  function studentActivitiesUrl(studentId) {
+    var url = new URL(window.location.href);
+    url.searchParams.set("student", studentId);
+    url.hash = "co-activity-submissions";
+    return url.href;
+  }
+
+  function closeProofPreview() {
+    proofPreviewRequest += 1;
+    var modal = document.getElementById("co-proof-preview-modal");
+    var body = document.getElementById("co-proof-preview-body");
+    if (body) body.replaceChildren();
+    if (activeProofPreviewUrl) {
+      URL.revokeObjectURL(activeProofPreviewUrl);
+      activeProofPreviewUrl = null;
+    }
+    if (modal) {
+      modal.hidden = true;
+      modal.setAttribute("aria-hidden", "true");
+    }
+    if (proofPreviewTrigger && document.contains(proofPreviewTrigger)) proofPreviewTrigger.focus();
+    proofPreviewTrigger = null;
+  }
+
+  async function openProofPreview(submissionId, fileName, trigger) {
+    var modal = document.getElementById("co-proof-preview-modal");
+    var title = document.getElementById("co-proof-preview-title");
+    var meta = document.getElementById("co-proof-preview-meta");
+    var body = document.getElementById("co-proof-preview-body");
+    var newTabButton = document.getElementById("co-proof-preview-newtab");
+    closeProofPreview();
+    var requestId = proofPreviewRequest;
+    proofPreviewTrigger = trigger;
+    title.textContent = fileName || "Proof document";
+    meta.textContent = "Co-curricular activity proof";
+    body.innerHTML = '<div class="doc-preview-empty">Loading proof document…</div>';
+    modal.hidden = false;
+    modal.setAttribute("aria-hidden", "false");
+    newTabButton.hidden = true;
+    document.getElementById("co-proof-preview-close").focus();
+
+    try {
+      var response = await Api.fetch(DB.cocurricularProofUrl(submissionId));
+      if (requestId !== proofPreviewRequest) return;
+      if (!response.ok) {
+        var errorBody = null;
+        try {
+          errorBody = await response.json();
+        } catch (error) {
+          errorBody = null;
+        }
+        throw new Error((errorBody && (errorBody.message || errorBody.error)) || "Could not load this proof document.");
+      }
+
+      var blob = await response.blob();
+      if (requestId !== proofPreviewRequest) return;
+      var contentType = (response.headers.get("Content-Type") || blob.type).split(";")[0].toLowerCase();
+      if (contentType !== "application/pdf" && !["image/png", "image/jpeg", "image/webp"].includes(contentType)) {
+        throw new Error("This proof file type cannot be previewed.");
+      }
+
+      activeProofPreviewUrl = URL.createObjectURL(blob);
+      body.replaceChildren();
+      var preview;
+      if (contentType === "application/pdf") {
+        preview = document.createElement("iframe");
+        preview.title = fileName || "PDF proof preview";
+      } else {
+        preview = document.createElement("img");
+        preview.alt = fileName || "Proof image preview";
+      }
+      preview.src = activeProofPreviewUrl;
+      body.appendChild(preview);
+      newTabButton.hidden = false;
+      newTabButton.onclick = function () {
+        if (activeProofPreviewUrl) window.open(activeProofPreviewUrl, "_blank", "noopener,noreferrer");
+      };
+    } catch (error) {
+      if (requestId !== proofPreviewRequest) return;
+      body.replaceChildren();
+      var message = document.createElement("div");
+      message.className = "doc-preview-empty";
+      var heading = document.createElement("strong");
+      heading.textContent = "Preview unavailable";
+      message.append(heading, document.createElement("br"), document.createTextNode(error.message));
+      body.appendChild(message);
+    }
+  }
 
   var FILTERS = [
     { id: "ALL", label: "All" },
@@ -343,9 +441,11 @@
             "<td>" +
             statusBadge(qsub.status) +
             "</td>" +
-            '<td><button type="button" class="ar-view-btn co-view-btn" data-student-id="' +
+            '<td><a class="ar-view-btn co-view-btn" href="' +
+            studentActivitiesUrl(qst.id) +
+            '" data-student-id="' +
             qst.id +
-            '">View</button></td></tr>';
+            '">View</a></td></tr>';
         }
         html += "</tbody></table></div>";
       }
@@ -387,7 +487,7 @@
 
     // Filters + list
     html +=
-      '<div class="card" style="padding:0;overflow:hidden;">' +
+      '<div class="card" id="co-activity-submissions" style="padding:0;overflow:hidden;">' +
       '<div style="padding:16px 18px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
       "<div><h3 style=\"margin:0;font-size:15px;\">Activity submissions</h3>" +
       '<p class="small muted" style="margin:2px 0 0;">Faculty-verified co-curricular record for ' +
@@ -455,10 +555,14 @@
           "<div><span class=\"muted\">Outcome:</span> <strong>" +
           (sub.outcome || "—") +
           "</strong></div>" +
-          "<div><span class=\"muted\">Proof:</span> <a href=\"#\" class=\"co-doc-link\" data-file=\"" +
-          (sub.fileName || "") +
-          "\" style=\"color:var(--accent);font-weight:500;\">" +
-          (sub.fileName || "document.pdf") +
+          "<div><span class=\"muted\">Proof:</span> <a href=\"" +
+          DB.cocurricularProofUrl(sub.id) +
+          '" class="co-doc-link doc-preview-link" data-sub-id="' +
+          escapeHtml(sub.id) +
+          '" data-file-name="' +
+          escapeHtml(sub.fileName || "") +
+          "\">" +
+          escapeHtml(sub.fileName || "document.pdf") +
           "</a></div>" +
           (sub.description
             ? '<div style="grid-column:1/-1;"><span class="muted">Description:</span> ' + sub.description + "</div>"
@@ -525,13 +629,12 @@
         render();
       });
     });
-    document.querySelectorAll(".co-queue-row, .co-view-btn").forEach(function (el) {
-      el.addEventListener("click", function (ev) {
-        var sid = el.getAttribute("data-student-id");
+    document.querySelectorAll(".co-queue-row").forEach(function (row) {
+      row.addEventListener("click", function (ev) {
+        if (ev.target.closest("a, button")) return;
+        var sid = row.getAttribute("data-student-id");
         if (!sid) return;
-        ev.preventDefault();
-        Session.setViewingStudentId(sid);
-        render();
+        window.location.assign(studentActivitiesUrl(sid));
       });
     });
     document.querySelectorAll(".co-action-btn").forEach(function (btn) {
@@ -543,7 +646,7 @@
     document.querySelectorAll(".co-doc-link").forEach(function (a) {
       a.addEventListener("click", function (ev) {
         ev.preventDefault();
-        Nav.showToast("Secure download simulated — " + (a.getAttribute("data-file") || "file"), "default");
+        openProofPreview(a.getAttribute("data-sub-id"), a.getAttribute("data-file-name"), a);
       });
     });
     var search = document.getElementById("co-search");
@@ -557,6 +660,12 @@
       });
     }
     if (window.lucide) lucide.createIcons();
+    if (window.location.hash === "#co-activity-submissions") {
+      document.getElementById("co-activity-submissions").scrollIntoView();
+      var url = new URL(window.location.href);
+      url.hash = "";
+      window.history.replaceState(null, "", url.href);
+    }
   }
 
   // modal close wiring
@@ -577,7 +686,11 @@
     if (e.key !== "Escape") return;
     closeModal("co-faculty-modal");
     closeModal("co-submit-modal");
+    closeProofPreview();
     pendingAction = null;
+  });
+  document.querySelectorAll("[data-close-co-proof-preview]").forEach(function (el) {
+    el.addEventListener("click", closeProofPreview);
   });
 
   // dropzone
@@ -615,37 +728,48 @@
     });
   })();
 
-  document.getElementById("co-submit-form").addEventListener("submit", function (e) {
+  document.getElementById("co-submit-form").addEventListener("submit", async function (e) {
     e.preventDefault();
     var studentId = Session.getViewingStudentId();
     var fileInput = document.getElementById("co-file");
-    if (fileInput.files && fileInput.files[0] && fileInput.files[0].size > 10 * 1024 * 1024) {
+    var file = fileInput.files && fileInput.files[0];
+    if (!file) {
+      Nav.showToast("Choose a proof document before submitting.", "error");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
       Nav.showToast("File must be 10 MB or smaller.", "error");
       return;
     }
-    var fileName =
-      fileInput.files && fileInput.files[0] ? fileInput.files[0].name : "activity_certificate.pdf";
-
-    DB.addCocurricularSubmission({
-      id: "co-" + Date.now(),
-      studentId: studentId,
-      activityType: document.getElementById("co-type").value,
-      title: document.getElementById("co-title").value,
-      organization: document.getElementById("co-org").value,
-      role: document.getElementById("co-role").value,
-      date: document.getElementById("co-date").value,
-      outcome: document.getElementById("co-outcome").value,
-      description: document.getElementById("co-desc").value,
-      fileName: fileName,
-      status: "PENDING_REVIEW",
-      submissionDate: new Date().toISOString(),
-      facultyReview: null,
-    });
-
-    Nav.showToast("Co-curricular activity submitted for mentor verification!", "success");
-    closeModal("co-submit-modal");
-    document.getElementById("co-submit-form").reset();
-    render();
+    var submitButton = e.currentTarget.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting…";
+    try {
+      await DB.addCocurricularSubmission({
+        id: "co-" + Date.now(),
+        studentId: studentId,
+        activityType: document.getElementById("co-type").value,
+        title: document.getElementById("co-title").value,
+        organization: document.getElementById("co-org").value,
+        role: document.getElementById("co-role").value,
+        date: document.getElementById("co-date").value,
+        outcome: document.getElementById("co-outcome").value,
+        description: document.getElementById("co-desc").value,
+        fileName: file.name,
+        status: "PENDING_REVIEW",
+        submissionDate: new Date().toISOString(),
+        facultyReview: null,
+      }, file);
+      Nav.showToast("Co-curricular activity submitted for mentor verification!", "success");
+      closeModal("co-submit-modal");
+      document.getElementById("co-submit-form").reset();
+      render();
+    } catch (error) {
+      Nav.showToast(`Couldn't submit the activity: ${error.message}`, "error");
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "Submit for Verification";
+    }
   });
 
   render();

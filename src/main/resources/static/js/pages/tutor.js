@@ -1,6 +1,8 @@
 /**
- * Student360 — Gemini AI Career Tutor (non-streaming)
- * Uses POST /api/tutor/chat only. API key stays on the server.
+ * Student360 — Gemini AI Career Tutor (context-aware)
+ * The browser sends only the new question. The server adds the student's profile
+ * (goal, skills, gaps, status, scores, achievements, meetings) and the COMPLETE chat
+ * history from the database, then calls Gemini. The API key stays on the server.
  */
 (async function () {
   // Load the logged-in user and all data from the server first.
@@ -9,8 +11,7 @@
   "use strict";
 
   const API_BASE = "/api/tutor"; // served by the same Spring Boot app
-  const STORAGE_KEY = "spp_tutor_chat_v1";
-  const REQUEST_TIMEOUT_MS = 40000; // backend gives Gemini 30s
+  const REQUEST_TIMEOUT_MS = 55000; // backend gives Gemini 45s
 
   const session = Nav.initPage({
     page: "tutor",
@@ -38,31 +39,15 @@
     return DB.getStudent(Session.getViewingStudentId());
   }
 
-  function buildStudentContext() {
-    const student = getStudent();
-    if (!student) return { note: "Student profile not available." };
-    const goal = DB.getGoal(student.goalId);
-    return {
-      name: student.name,
-      education: student.education || {},
-      careerGoal: goal ? goal.name : "Not specified",
-      skills: (student.skills || []).map((s) => ({
-        name: s.name,
-        proficiency: s.proficiency,
-      })),
-    };
-  }
+  let history = []; // [{ role: "user" | "model", content }] loaded from the server
 
-  function loadHistory() {
+  async function loadHistory() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    } catch {
-      return [];
+      const res = await Api.fetch(API_BASE + "/history");
+      history = res.ok ? await res.json() : [];
+    } catch (e) {
+      history = [];
     }
-  }
-
-  function saveHistory(history) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-40)));
   }
 
   function renderMarkdown(src) {
@@ -111,7 +96,6 @@
 
   function renderHistory() {
     messagesEl.innerHTML = "";
-    const history = loadHistory();
     if (!history.length) {
       appendMessage(
         "bot",
@@ -119,9 +103,7 @@
       );
       return;
     }
-    history.forEach((m) =>
-      appendMessage(m.role === "user" ? "user" : "bot", m.text)
-    );
+    history.forEach((m) => appendMessage(m.role === "user" ? "user" : "bot", m.content));
   }
 
   function renderContext() {
@@ -180,74 +162,32 @@
     });
   }
 
-  /**
-   * POST /api/tutor/chat with a 40s timeout. Returns reply text or throws Error.
-   */
-  async function requestChat(message, history) {
+  /** POST /api/tutor/chat with the new question. Returns the reply text or throws an Error. */
+  async function requestChat(message) {
     abortController = new AbortController();
     const timer = setTimeout(function () {
       abortController.abort();
     }, REQUEST_TIMEOUT_MS);
-
     try {
-      // The browser builds the Gemini request; the Spring Boot server adds the API key.
-      const recent = history
-        .slice(-5, -1) // last few turns before this message
-        .map(function (item) {
-          return (item.role === "user" ? "Student" : "Tutor") + ": " + String(item.text || "").slice(0, 500);
-        })
-        .join("\n");
-      const prompt =
-        "You are Student360 AI Tutor, a concise academic and career mentor.\n" +
-        "Student profile: " + JSON.stringify(buildStudentContext()) + "\n" +
-        "Recent conversation:\n" + (recent || "None") + "\n" +
-        "Student question: " + message + "\n\n" +
-        "Give a useful, direct, personalized answer. Use short bullet points.";
-      const geminiRequest = {
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        // Thinking models count reasoning tokens against this limit.
-        generationConfig: { maxOutputTokens: 2048, temperature: 0.5 },
-      };
       const res = await Api.fetch(API_BASE + "/chat", {
         method: "POST",
         headers: { Accept: "application/json" },
         signal: abortController.signal,
-        body: JSON.stringify(geminiRequest),
+        body: JSON.stringify({ message: message }),
       });
-
-      let data = null;
       const raw = await res.text();
+      let data = null;
       try {
         data = raw ? JSON.parse(raw) : null;
       } catch (_) {
-        throw new Error(
-          res.ok
-            ? "Invalid JSON from tutor API."
-            : "Tutor API error (" + res.status + "): " + raw.slice(0, 200)
-        );
+        throw new Error("Tutor API error (" + res.status + ").");
       }
-
-      if (!res.ok || !data || data.success === false) {
-        const msg =
-          (data && (data.error || data.message)) ||
-          "Tutor API failed (" + res.status + ").";
-        throw new Error(msg);
+      if (!res.ok || !data || data.success === false || !data.reply) {
+        throw new Error((data && (data.error || data.message)) || "Tutor API failed (" + res.status + ").");
       }
-
-      const candidate = data.candidates && data.candidates[0];
-      const reply = ((candidate && candidate.content && candidate.content.parts) || [])
-        .map(function (part) { return part.text || ""; })
-        .join("")
-        .trim();
-      if (!reply) {
-        const reason = (candidate && candidate.finishReason) || (data.promptFeedback && data.promptFeedback.blockReason);
-        throw new Error("Empty reply from AI service" + (reason ? " (" + reason + ")" : "") + ".");
-      }
-      return reply;
+      return data.reply;
     } catch (err) {
-      if (err && err.name === "AbortError") {
-        throw new Error("Request timed out. Please try again.");
-      }
+      if (err && err.name === "AbortError") throw new Error("Request timed out. Please try again.");
       throw err;
     } finally {
       clearTimeout(timer);
@@ -259,26 +199,22 @@
     text = String(text || "").trim();
     if (!text || generating) return;
 
-    let history = loadHistory();
-    history.push({ role: "user", text: text, at: Date.now() });
     appendMessage("user", text);
-    saveHistory(history);
     input.value = "";
 
     setGenerating(true);
     const loadingEl = appendMessage("bot", "Thinking…", { typing: true });
 
     try {
-      const reply = await requestChat(text, history);
+      const reply = await requestChat(text);
       loadingEl.classList.remove("typing");
       loadingEl.innerHTML = renderMarkdown(reply);
-      history = loadHistory();
-      history.push({ role: "bot", text: reply, at: Date.now() });
-      saveHistory(history);
+      // The server saved both messages; keep the local copy in step.
+      history.push({ role: "user", content: text }, { role: "model", content: reply });
     } catch (err) {
       const msg =
         (err && err.message) ||
-        "Could not reach the AI service. Is the backend running on port 5050?";
+        "Could not reach the AI service. Is the server running?";
       loadingEl.classList.remove("typing");
       loadingEl.className = "tutor-msg bot";
       loadingEl.textContent = "Error: " + msg;
@@ -302,16 +238,23 @@
     }
   });
 
-  document.getElementById("tutor-clear").addEventListener("click", function () {
+  document.getElementById("tutor-clear").addEventListener("click", async function () {
     if (generating && abortController) abortController.abort();
     setGenerating(false);
-    localStorage.removeItem(STORAGE_KEY);
-    renderHistory();
-    if (Nav.showToast) Nav.showToast("Chat cleared", "default");
+    try {
+      await Api.json(API_BASE + "/history", { method: "DELETE" });
+      history = [];
+      renderHistory();
+      if (Nav.showToast) Nav.showToast("Chat cleared. The tutor starts a fresh conversation.", "default");
+    } catch (e) {
+      if (Nav.showToast) Nav.showToast("Couldn't clear the chat: " + e.message, "error");
+    }
   });
 
+  try { localStorage.removeItem("spp_tutor_chat_v1"); } catch (e) {} // old browser-only history
   renderContext();
   renderSuggestions();
+  await loadHistory();
   renderHistory();
   if (window.lucide) lucide.createIcons();
 })();

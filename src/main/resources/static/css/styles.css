@@ -98,17 +98,14 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
 }
 
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, var(--accent), var(--teal));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: -0.03em;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  background: url("../assets/logo.png") center / contain no-repeat;
+  /* the old "360" text stays in the HTML for screen readers but is hidden visually */
+  color: transparent;
+  font-size: 0;
+  overflow: hidden;
 }
 
 .brand-name {
@@ -734,6 +731,31 @@ h1, h2, h3, h4 { margin: 0; letter-spacing: -0.01em; }
   color: var(--text-muted);
 }
 .access-denied .icon { width: 40px; height: 40px; color: var(--danger); }
+
+.meeting-card--scheduled {
+  background: #fff9e9;
+  border-color: #ead9a5;
+}
+.meeting-card--completed {
+  background: #eff8f1;
+  border-color: #c9e2d0;
+}
+.meeting-card--cancelled {
+  background: #fff2f0;
+  border-color: #efd2ce;
+}
+.tag-meeting-scheduled {
+  background: #ffefbf;
+  color: #75510d;
+}
+.tag-meeting-completed {
+  background: #d7eddd;
+  color: #1f633c;
+}
+.tag-meeting-cancelled {
+  background: #f8dcd8;
+  color: #91362f;
+}
 
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-faint); padding: 0 12px 10px; font-weight: 700; }

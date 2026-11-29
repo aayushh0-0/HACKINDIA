@@ -1,6 +1,7 @@
 package com.student360.controller;
 
 import com.student360.dto.CreateMeetingRequest;
+import com.student360.dto.MeetLinkRequest;
 import com.student360.dto.MeetingDto;
 import com.student360.dto.UpdateMeetingStatusRequest;
 import com.student360.service.MeetingService;
@@ -29,6 +30,11 @@ public class MeetingController {
     @PostMapping
     public MeetingDto createMeeting(@RequestBody CreateMeetingRequest request) {
         return meetingService.createMeeting(request);
+    }
+
+    @PatchMapping("/{id}/meet-link")
+    public MeetingDto attachMeetLink(@PathVariable Long id, @RequestBody MeetLinkRequest request) {
+        return meetingService.attachMeetLink(id, request);
     }
 
     @PatchMapping("/{id}/status")

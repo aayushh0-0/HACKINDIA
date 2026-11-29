@@ -163,5 +163,11 @@
   "algo": "Algorithms",
 
   "sql": "SQL",
-  "structured query language": "SQL"
+  "structured query language": "SQL",
+
+  "leetcode": "Problem Solving",
+  "codeforces": "Problem Solving",
+  "codechef": "Problem Solving",
+  "competitive programming": "Problem Solving",
+  "competitive coding": "Problem Solving"
 }

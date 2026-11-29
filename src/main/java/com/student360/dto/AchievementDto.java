@@ -9,6 +9,9 @@ public class AchievementDto {
     private String org;
     private String detail;
     private String date;
+    private boolean hasCertificate;
+    private String certificateName;
+    private String evidenceUrl;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -22,4 +25,11 @@ public class AchievementDto {
     public void setDetail(String detail) { this.detail = detail; }
     public String getDate() { return date; }
     public void setDate(String date) { this.date = date; }
+
+    public boolean isHasCertificate() { return hasCertificate; }
+    public void setHasCertificate(boolean hasCertificate) { this.hasCertificate = hasCertificate; }
+    public String getCertificateName() { return certificateName; }
+    public void setCertificateName(String certificateName) { this.certificateName = certificateName; }
+    public String getEvidenceUrl() { return evidenceUrl; }
+    public void setEvidenceUrl(String evidenceUrl) { this.evidenceUrl = evidenceUrl; }
 }

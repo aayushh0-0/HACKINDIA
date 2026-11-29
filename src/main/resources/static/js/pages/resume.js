@@ -7,7 +7,7 @@
   const session = Nav.initPage({
     page: "resume",
     title: "Resume",
-    allowedRoles: ["student", "faculty", "recruiter"],
+    allowedRoles: ["student", "faculty"],
   });
   if (!session) return;
 

@@ -10,7 +10,7 @@
 (function (global) {
   "use strict";
 
-  const DEFAULT_STAGE = 1; // locked for this folder
+  const DEFAULT_STAGE = 3; // locked for this folder
   const STORAGE_KEY = "spp_feature_stage";
 
   // Which stage each page / feature first appears in.
@@ -24,7 +24,8 @@
     skillgraph: 1,
     roadmap: 1,
     opportunities: 1,
-    resumeAnalyzer: 2, // moved to Round 2 to keep Round 1 focused. resume upload → skill extraction / ATS panel on Profile
+    resumeAnalyzer: 1, // resume upload → skills extracted → profile built (no manual skill entry)
+    atsScore: 2, // ATS compatibility score of the resume
 
     // Round 2: mentorship + verified records + faculty insight
     meetings: 2,
@@ -36,7 +37,6 @@
 
     // Final: AI + industry
     tutor: 3,
-    recruiter: 3, // Talent Search page + recruiter role
     googleSignIn: 3,
   };
 

@@ -39,7 +39,6 @@
     student: { name: "Aarav Sharma", email: "aarav.sharma@glbitm.com", password: "demo", role: "student" },
     parent: { name: "Rakesh Sharma", email: "rakesh.sharma@gmail.com", password: "demo", role: "parent" },
     faculty: { name: "Dr. Meenakshi Rao", email: "meenakshi.rao@glbitm.com", password: "demo", role: "faculty" },
-    recruiter: { name: "Neha Kapoor", email: "neha.kapoor@company.com", password: "demo", role: "recruiter" },
   };
 
   // Photos for the 48 seeded demo students (by name, so gender always matches).
@@ -179,9 +178,13 @@
         org: a.org,
         detail: a.detail || "",
         date: a.date || "",
+        hasCertificate: !!a.hasCertificate,
+        certificateName: a.certificateName || "",
+        evidenceUrl: a.evidenceUrl || "",
       })),
       status: dto.status,
       statusNote: dto.statusNote || "",
+      resumeUploaded: !!dto.resumeUploaded,
       opportunityApplications: dto.opportunityApplications || 0,
       mentorId: str(dto.mentorId),
     };
@@ -220,6 +223,8 @@
       mode: dto.mode,
       status: dto.status,
       notes: dto.notes || "",
+      meetLink: dto.meetLink || null,
+      studentEmail: dto.studentEmail || null,
     };
   }
 
@@ -485,6 +490,38 @@
     return temp;
   }
 
+  /** Saves a new meeting and waits for the server (used for Google Meet scheduling). */
+  async function scheduleMeeting(meeting) {
+    const dto = await Api.json("/api/meetings", {
+      method: "POST",
+      body: JSON.stringify({
+        studentId: num(meeting.studentId),
+        title: meeting.title,
+        date: meeting.date,
+        time: meeting.time,
+        duration: meeting.duration || 30,
+        mode: meeting.mode || "Online",
+        notes: meeting.notes || "",
+      }),
+    });
+    const saved = mapMeeting(dto);
+    MEETINGS.push(saved);
+    return saved;
+  }
+
+  /** Stores the Google Meet link created for a meeting. */
+  async function setMeetLink(id, meetLink, calendarEventId) {
+    const dto = await Api.json(`/api/meetings/${id}/meet-link`, {
+      method: "PATCH",
+      body: JSON.stringify({ meetLink, calendarEventId: calendarEventId || null }),
+    });
+    const saved = mapMeeting(dto);
+    const i = MEETINGS.findIndex((m) => same(m.id, id));
+    if (i >= 0) MEETINGS[i] = saved;
+    else MEETINGS.push(saved);
+    return saved;
+  }
+
   function updateMeetingStatus(id, status) {
     const m = MEETINGS.find((x) => same(x.id, id));
     if (!m) return null;
@@ -591,11 +628,22 @@
   function getCocurricularSubmissions() {
     return RECORDS.cocurricular.slice();
   }
-  function addCocurricularSubmission(sub) {
+  async function addCocurricularSubmission(sub, file) {
     const rec = normaliseRecord(Object.assign({ id: `co-${Date.now()}` }, sub));
-    upsertLocal("cocurricular", rec, true);
-    saveRecord("cocurricular", rec, "the activity");
-    return rec;
+    const form = new FormData();
+    form.append("studentId", String(num(rec.studentId)));
+    form.append("status", rec.status || "");
+    form.append("payload", JSON.stringify(rec));
+    form.append("file", file);
+    const response = await postMultipart(
+      `/api/records/cocurricular/${encodeURIComponent(rec.id)}/with-proof`,
+      form
+    );
+    if (!response || typeof response !== "object" || Array.isArray(response)) {
+      throw new Error("The server returned an invalid activity record.");
+    }
+    const saved = normaliseRecord(response);
+    return upsertLocal("cocurricular", saved, true);
   }
   function updateCocurricularSubmission(id, patch) {
     return patchRecord("cocurricular", id, patch, "the activity");
@@ -656,7 +704,66 @@
     return item;
   }
 
+  /* ---------- resume-built profile & achievement certificates ---------- */
+
+  /** Sends the skills extracted from the resume; the server builds the profile. Returns the updated student. */
+  async function applyResume(studentId, fileName, skills, text) {
+    const dto = await Api.json(`/api/students/${num(studentId)}/resume`, {
+      method: "POST",
+      body: JSON.stringify({ fileName, skills, text }),
+    });
+    return replaceStudentInCache(dto);
+  }
+
+  async function postMultipart(url, formData) {
+    await Api.ensureCsrf();
+    const res = await fetch(url, {
+      method: "POST",
+      body: formData,
+      credentials: "same-origin",
+      headers: { "X-XSRF-TOKEN": Api.getCsrfToken() },
+    });
+    const text = await res.text();
+    let body = null;
+    try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+    if (!res.ok) throw new Error((body && (body.error || body.message)) || `Upload failed (${res.status})`);
+    return body;
+  }
+
+  /** New achievement with its proof: a certificate file and/or a profile link. Returns the updated student. */
+  async function addAchievementWithProof(studentId, achievement, file, link) {
+    const form = new FormData();
+    Object.keys(achievement).forEach((k) => {
+      if (achievement[k] != null && achievement[k] !== "") form.append(k, achievement[k]);
+    });
+    if (file) form.append("file", file);
+    if (link) form.append("link", link);
+    return replaceStudentInCache(await postMultipart(`/api/students/${num(studentId)}/achievements/with-proof`, form));
+  }
+
+  /** Attach or replace the certificate of an existing achievement. */
+  async function attachCertificate(studentId, achievementId, file) {
+    const form = new FormData();
+    form.append("file", file);
+    return replaceStudentInCache(
+      await postMultipart(`/api/students/${num(studentId)}/achievements/${num(achievementId)}/certificate`, form)
+    );
+  }
+
+  function certificateUrl(studentId, achievementId) {
+    return `/api/students/${num(studentId)}/achievements/${num(achievementId)}/certificate`;
+  }
+
+  function cocurricularProofUrl(submissionId) {
+    return `/api/records/cocurricular/${encodeURIComponent(str(submissionId))}/proof`;
+  }
+
   global.DB = {
+    applyResume,
+    addAchievementWithProof,
+    attachCertificate,
+    certificateUrl,
+    cocurricularProofUrl,
     GOALS,
     OPPORTUNITIES,
     DEMO_ACCOUNTS,
@@ -677,6 +784,8 @@
     bandLabel,
     initials,
     getAvatarHtml,
+    scheduleMeeting,
+    setMeetLink,
     getAllMeetings,
     getMeetingsForStudent,
     addMeeting,

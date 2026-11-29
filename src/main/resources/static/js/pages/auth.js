@@ -20,9 +20,6 @@
       if (g) g.style.display = "none";
       if (div) div.style.display = "none";
     }
-    if (!Features.on("recruiter")) {
-      document.querySelectorAll('.demo-chip[data-role="recruiter"], #reg-role option[value="recruiter"]').forEach((el) => el.remove());
-    }
   }
 
   /* ============================================================
@@ -31,7 +28,7 @@
      Example: "1234567890-abcdefg123456.apps.googleusercontent.com"
      (Client ID is a public identifier; never put client secrets in frontend code)
      ============================================================ */
-  const GOOGLE_CLIENT_ID = window.STUDENT360_GOOGLE_CLIENT_ID || "479427297083-3s8hqs7pfmmoks1f0m30v38dkv6a3cqi.apps.googleusercontent.com";
+  let googleClientId = "";
 
   let currentGoogleProfile = null;
   let googleTokenClient = null;
@@ -76,7 +73,6 @@
     student: document.getElementById("reg-extra-student"),
     parent: document.getElementById("reg-extra-parent"),
     faculty: document.getElementById("reg-extra-faculty"),
-    recruiter: document.getElementById("reg-extra-recruiter"),
   };
   document.getElementById("reg-role").addEventListener("change", (e) => {
     Object.values(extraBlocks).forEach((el) => (el.style.display = "none"));
@@ -191,60 +187,62 @@
   const btnGoogleRegister = document.getElementById("btn-google-register");
   if (btnGoogleRegister) {
     btnGoogleRegister.addEventListener("click", () => {
-      // Configuration check
-      if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID === "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com") {
-        Nav.showToast("Google OAuth Client ID not configured. Please set GOOGLE_CLIENT_ID in js/auth.js.", "error");
-        console.warn("[Student360] To enable live Google authentication, configure your Google Cloud Web OAuth Client ID in js/auth.js.");
-        return;
-      }
+      (async () => {
+        try {
+          if (!googleClientId) {
+            const config = await Api.json("/api/google/config");
+            googleClientId = config.clientId || "";
+          }
+          if (!googleClientId) {
+            Nav.showToast("Google Sign-In is not configured. Set GOOGLE_CLIENT_ID on the server.", "error");
+            return;
+          }
+          if (!window.google || !google.accounts || !google.accounts.oauth2) {
+            Nav.showToast("Google authentication service is initializing. Please check your internet connection.", "error");
+            return;
+          }
 
-      // Google Identity Services SDK availability check
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        Nav.showToast("Google authentication service is initializing. Please check your internet connection.", "error");
-        return;
-      }
-
-      try {
-        if (!googleTokenClient) {
-          googleTokenClient = google.accounts.oauth2.initTokenClient({
-            client_id: GOOGLE_CLIENT_ID,
-            scope: "openid email profile",
-            callback: async (tokenResponse) => {
-              if (tokenResponse.error) {
-                handleGoogleError(tokenResponse.error);
-                return;
-              }
-
-              try {
-                const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-                  headers: {
-                    Authorization: `Bearer ${tokenResponse.access_token}`,
-                  },
-                });
-
-                if (!res.ok) {
-                  throw new Error(`Google userinfo returned HTTP ${res.status}`);
+          if (!googleTokenClient) {
+            googleTokenClient = google.accounts.oauth2.initTokenClient({
+              client_id: googleClientId,
+              scope: "openid email profile",
+              callback: async (tokenResponse) => {
+                if (tokenResponse.error) {
+                  handleGoogleError(tokenResponse.error);
+                  return;
                 }
 
-                const profile = await res.json();
-                handleGoogleSuccess(profile);
-              } catch (err) {
-                console.error("[Student360] Google profile fetch error:", err);
-                Nav.showToast("Failed to retrieve Google profile. Please try again.", "error");
-              }
-            },
-            error_callback: (err) => {
-              handleGoogleError(err);
-            },
-          });
-        }
+                try {
+                  const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+                    headers: {
+                      Authorization: `Bearer ${tokenResponse.access_token}`,
+                    },
+                  });
 
-        // Launch official Google OAuth account selection popup
-        googleTokenClient.requestAccessToken({ prompt: "select_account" });
-      } catch (err) {
-        console.error("[Student360] Google Auth initialization error:", err);
-        Nav.showToast("Failed to launch Google Sign-In. Please check browser settings.", "error");
-      }
+                  if (!res.ok) {
+                    throw new Error(`Google userinfo returned HTTP ${res.status}`);
+                  }
+
+                  const profile = await res.json();
+                  handleGoogleSuccess(profile);
+                } catch (err) {
+                  console.error("[Student360] Google profile fetch error:", err);
+                  Nav.showToast("Failed to retrieve Google profile. Please try again.", "error");
+                }
+              },
+              error_callback: (err) => {
+                handleGoogleError(err);
+              },
+            });
+          }
+
+          // Launch official Google OAuth account selection popup
+          googleTokenClient.requestAccessToken({ prompt: "select_account" });
+        } catch (err) {
+          console.error("[Student360] Google Auth initialization error:", err);
+          Nav.showToast(err.message || "Failed to launch Google Sign-In. Please check browser settings.", "error");
+        }
+      })();
     });
   }
 
@@ -304,8 +302,6 @@
       if (childId) body.childStudentId = Number(childId);
     } else if (role === "faculty") {
       body.institution = document.getElementById("reg-institution").value.trim() || "GLBITM, Greater Noida";
-    } else if (role === "recruiter") {
-      body.company = document.getElementById("reg-company").value.trim() || "Your Company";
     }
 
     const submitBtn = document.getElementById("reg-submit-btn");

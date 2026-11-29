@@ -17,6 +17,7 @@ public class StudentDetailDto extends StudentSummaryDto {
     private List<SkillProficiencyDto> skills;
     private List<SubjectScoreDto> subjects;
     private List<AchievementDto> achievements;
+    private boolean resumeUploaded;
 
     public Integer getAge() { return age; }
     public void setAge(Integer age) { this.age = age; }
@@ -40,4 +41,7 @@ public class StudentDetailDto extends StudentSummaryDto {
     public void setSubjects(List<SubjectScoreDto> subjects) { this.subjects = subjects; }
     public List<AchievementDto> getAchievements() { return achievements; }
     public void setAchievements(List<AchievementDto> achievements) { this.achievements = achievements; }
+
+    public boolean isResumeUploaded() { return resumeUploaded; }
+    public void setResumeUploaded(boolean resumeUploaded) { this.resumeUploaded = resumeUploaded; }
 }

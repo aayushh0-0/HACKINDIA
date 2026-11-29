@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Meetings — Student360</title>
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="assets/favicon.png" type="image/png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/styles.css" />
@@ -18,13 +18,14 @@
         <button id="menu-toggle" class="btn btn-ghost btn-sm menu-toggle" type="button"><i data-lucide="menu" class="icon"></i></button>
         <div>
           <h1 class="page-title" id="page-title">Meetings</h1>
-          <p class="page-subtitle" id="page-subtitle">Mentorship sessions, scheduled and completed.</p>
+          <p class="page-subtitle" id="page-subtitle">Mentorship sessions on Google Meet: upcoming, completed and cancelled.</p>
         </div>
       </div>
     </div>
 
     <div id="switcher-mount"></div>
     <div id="booking-mount" style="margin-top:14px;"></div>
+    <div id="upcoming-mount" style="margin-top:14px;"></div>
 
     <div class="flex justify-between items-center wrap gap-12" style="margin:18px 0 14px;">
       <div class="flex gap-8 wrap" id="filter-mount"></div>
@@ -41,6 +42,7 @@
 <script src="js/core/features.js"></script>
 <script src="js/core/session.js"></script>
 <script src="js/core/nav.js"></script>
+<script src="js/services/google-meet.js"></script>
 <script src="js/pages/meetings.js"></script>
 </body>
 </html>

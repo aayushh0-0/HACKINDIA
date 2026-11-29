@@ -234,7 +234,9 @@
     if (window.Features && !Features.on("meetings")) scheduleBtn.remove();
     const scheduleFormMount = document.getElementById("schedule-form-mount");
     scheduleBtn.addEventListener("click", () => {
-      const today = new Date().toISOString().slice(0, 10);
+      if (window.GoogleMeet) GoogleMeet.preload();
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       scheduleFormMount.innerHTML = `
         <div class="card-pad" style="background:var(--surface-muted); border-radius:var(--radius-sm); margin-top:14px;">
           <div class="field-row">
@@ -249,7 +251,7 @@
               </select>
             </div>
             <div class="field"><label>Mode</label>
-              <select id="sched-mode"><option>Online</option><option>In-person</option></select>
+              <select id="sched-mode"><option value="Online">Online (Google Meet)</option><option value="In-person">In-person</option></select>
             </div>
           </div>
           <div class="field"><label>Agenda</label><input type="text" id="sched-title" value="Mentorship check-in with ${student.name}" /></div>
@@ -265,7 +267,7 @@
         scheduleFormMount.innerHTML = "";
         scheduleBtn.style.display = "inline-flex";
       });
-      document.getElementById("sched-confirm-btn").addEventListener("click", () => {
+      document.getElementById("sched-confirm-btn").addEventListener("click", async (ev) => {
         const date = document.getElementById("sched-date").value;
         const time = document.getElementById("sched-time").value;
         const title = document.getElementById("sched-title").value.trim() || `Mentorship check-in with ${student.name}`;
@@ -273,17 +275,36 @@
           Nav.showToast("Please pick a date and time.", "error");
           return;
         }
-        DB.addMeeting({
-          studentId: student.id,
-          facultyName: session.name,
-          title,
-          date,
-          time,
-          duration: parseInt(document.getElementById("sched-duration").value, 10) || 30,
-          mode: document.getElementById("sched-mode").value,
-          notes: student.statusNote,
-        });
-        Nav.showToast(`Mentorship session scheduled with ${student.name}.`, "success");
+        if (new Date(`${date}T${time}:00`) < new Date()) {
+          Nav.showToast("Please pick a date and time in the future.", "error");
+          return;
+        }
+        const confirmBtn = ev.currentTarget;
+        confirmBtn.disabled = true;
+        try {
+          const saved = await GoogleMeet.schedule({
+            studentId: student.id,
+            facultyName: session.name,
+            title,
+            date,
+            time,
+            duration: parseInt(document.getElementById("sched-duration").value, 10) || 30,
+            mode: document.getElementById("sched-mode").value,
+            notes: student.statusNote,
+          });
+          if (saved.meetError) {
+            Nav.showToast(`Session scheduled and ${student.name} notified, but the Meet link wasn't created: ${saved.meetError}`, "error");
+          } else {
+            Nav.showToast(
+              `Mentorship session scheduled with ${student.name}${saved.meetLink ? " on Google Meet" : ""}. ${student.name} has been notified.`,
+              "success"
+            );
+          }
+        } catch (err) {
+          Nav.showToast(`Couldn't schedule the session: ${err.message}`, "error");
+          confirmBtn.disabled = false;
+          return;
+        }
         scheduleFormMount.innerHTML = "";
         scheduleBtn.style.display = "inline-flex";
       });

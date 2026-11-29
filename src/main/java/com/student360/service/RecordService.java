@@ -9,7 +9,9 @@ import com.student360.exception.ResourceNotFoundException;
 import com.student360.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,10 +36,13 @@ public class RecordService {
     private final StudentRepository studentRepository;
     private final ParentStudentRepository parentStudentRepository;
     private final CurrentUserService currentUserService;
+    private final CocurricularActivityRepository cocurricularRepository;
+    private final CocurricularProofStore cocurricularProofStore;
 
     public RecordService(
             AcademicSubmissionRepository academic,
             CocurricularActivityRepository cocurricular,
+            CocurricularProofStore cocurricularProofStore,
             NotificationRepository notifications,
             RecruitmentOfferRepository recruitments,
             ResumeAnalysisRepository resume,
@@ -48,6 +53,8 @@ public class RecordService {
         this.studentRepository = studentRepository;
         this.parentStudentRepository = parentStudentRepository;
         this.currentUserService = currentUserService;
+        this.cocurricularRepository = cocurricular;
+        this.cocurricularProofStore = cocurricularProofStore;
         this.kinds = Map.of(
                 "academic", new Kind(academic, AcademicSubmission::new),
                 "cocurricular", new Kind(cocurricular, CocurricularActivity::new),
@@ -114,6 +121,55 @@ public class RecordService {
         record.setStatus(status == null || status.isBlank() ? null : status);
         record.setPayload(payload);
         return repo.save(record);
+    }
+
+    @Transactional
+    public PortfolioRecord saveCocurricularWithProof(
+            String id, Long studentId, String status, String payload, MultipartFile file
+    ) {
+        if (file == null || file.isEmpty()) throw new BadRequestException("A proof file is required");
+        if (file.getSize() > 10L * 1024 * 1024) {
+            throw new BadRequestException("Proof files must be 10 MB or smaller");
+        }
+
+        String contentType = file.getContentType();
+        if (!isSupportedProofType(contentType)) {
+            throw new BadRequestException("Proof must be a PDF, PNG, JPEG, or WEBP file");
+        }
+
+        String fileName = file.getOriginalFilename();
+        if (fileName == null || fileName.isBlank()) fileName = "proof";
+        if (fileName.length() > 255) throw new BadRequestException("Proof file name is too long");
+
+        try {
+            PortfolioRecord saved = save("cocurricular", id, studentId, status, payload);
+            cocurricularRepository.flush();
+            cocurricularProofStore.save(id, fileName, contentType, file.getBytes());
+            return saved;
+        } catch (IOException e) {
+            throw new BadRequestException("Could not read the proof file");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public CocurricularProofStore.Proof getCocurricularProof(String id) {
+        CocurricularActivity record = cocurricularRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Activity submission not found"));
+        Set<Long> allowed = visibleStudentIds();
+        if (allowed != null && !allowed.contains(record.getStudentId())) {
+            throw new ForbiddenException("Not allowed to view this proof");
+        }
+        return cocurricularProofStore.find(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No proof file is stored for this activity yet. Ask the student to submit it again."
+                ));
+    }
+
+    private boolean isSupportedProofType(String contentType) {
+        return "application/pdf".equalsIgnoreCase(contentType)
+                || "image/png".equalsIgnoreCase(contentType)
+                || "image/jpeg".equalsIgnoreCase(contentType)
+                || "image/webp".equalsIgnoreCase(contentType);
     }
 
     @Transactional

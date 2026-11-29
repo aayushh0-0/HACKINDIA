@@ -1,6 +1,7 @@
 package com.student360.service;
 
 import com.student360.entity.User;
+import com.student360.enums.Role;
 import com.student360.repository.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -25,7 +26,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 .withUsername(user.getEmail())
                 .password(user.getPasswordHash())
                 .roles(user.getRole().name())
-                .disabled(!user.isActive())
+                // The recruiter dashboard was removed, so recruiter accounts can no longer sign in.
+                .disabled(!user.isActive() || user.getRole() == Role.RECRUITER)
                 .build();
     }
 }

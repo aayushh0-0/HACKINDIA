@@ -67,7 +67,9 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/register",
                                 "/api/auth/login",
-                                "/api/auth/csrf"
+                                "/api/auth/csrf",
+                                "/api/google/config",
+                                "/api/google/calendar/callback"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/goals", "/api/skills", "/api/students/directory").permitAll()
                         .anyRequest().authenticated()

@@ -16,6 +16,8 @@ public class MeetingDto {
     private MeetingMode mode;
     private MeetingStatus status;
     private String notes;
+    private String meetLink;
+    private String studentEmail;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -41,4 +43,8 @@ public class MeetingDto {
     public void setStatus(MeetingStatus status) { this.status = status; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public String getMeetLink() { return meetLink; }
+    public void setMeetLink(String meetLink) { this.meetLink = meetLink; }
+    public String getStudentEmail() { return studentEmail; }
+    public void setStudentEmail(String studentEmail) { this.studentEmail = studentEmail; }
 }

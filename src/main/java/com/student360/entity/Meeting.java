@@ -46,6 +46,13 @@ public class Meeting {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
+    /** Google Meet link created through Google Calendar when the meeting is scheduled. */
+    @Column(name = "meet_link")
+    private String meetLink;
+
+    @Column(name = "calendar_event_id")
+    private String calendarEventId;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Student getStudent() { return student; }
@@ -66,4 +73,8 @@ public class Meeting {
     public void setStatus(MeetingStatus status) { this.status = status; }
     public String getNotes() { return notes; }
     public void setNotes(String notes) { this.notes = notes; }
+    public String getMeetLink() { return meetLink; }
+    public void setMeetLink(String meetLink) { this.meetLink = meetLink; }
+    public String getCalendarEventId() { return calendarEventId; }
+    public void setCalendarEventId(String calendarEventId) { this.calendarEventId = calendarEventId; }
 }
